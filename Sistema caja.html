@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero Caja — POS Tablet & PC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .vertical-quick-sale {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printSlipArea, #printSlipArea * { visibility: visible; }
+      #printSlipArea {
+        position: fixed;
+        inset: 0;
+        background: #fff;
+        color: #000;
+        padding: 16px;
+        font-family: monospace;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col select-none">
+
+  <!-- Barra superior tipo referencia (Salones, Delivery, acciones de comanda y pantalla) -->
+  <header class="bg-gradient-to-r from-emerald-700 via-emerald-600 to-green-600 text-white px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md sticky top-0 z-30">
+    <div class="flex items-center gap-2 flex-wrap">
+      <button type="button" onclick="toggleQuickDrawer()" aria-label="Menú rápido"
+        class="p-2 rounded-lg bg-black/20 hover:bg-black/30 text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+
+      <div class="hidden sm:flex items-center gap-1.5 bg-black/20 px-2.5 py-1 rounded-full text-xs">
+        <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
+        <span id="liveClock">--:--</span>
+      </div>
+
+      <button type="button" id="modeSalonesBtn" onclick="setServiceMode('Salones')"
+        class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-white shadow">
+        Salones
+      </button>
+      <button type="button" id="modeDeliveryBtn" onclick="setServiceMode('Delivery')"
+        class="px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600/90 hover:bg-blue-600 text-white">
+        Delivery
+      </button>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-wrap text-xs">
+      <button type="button" onclick="newOrder()" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 font-semibold">+ Nueva</button>
+      <button type="button" onclick="openView('pos')" class="px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 font-semibold">Menús</button>
+      <button type="button" onclick="saveCurrentOrder()" class="px-3 py-1.5 rounded-lg bg-emerald-900/70 hover:bg-emerald-900 font-semibold">Guardar</button>
+      <button id="preCuentaBtn" type="button" onclick="printPreCuenta()" class="hidden px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 font-semibold">Pre-cuenta</button>
+      <button type="button" onclick="printOrderPreview()" class="px-3 py-1.5 rounded-lg bg-emerald-900/70 hover:bg-emerald-900 font-semibold">Imprimir</button>
+      <select id="cashierSelect" onchange="changeCashier(this.value)"
+        class="bg-slate-900/90 border border-white/20 rounded-lg px-2.5 py-1.5 text-xs text-white">
+      </select>
+    </div>
+  </header>
+
+  <!-- Sub-barra de contexto de mesa / área / sincronización -->
+  <div class="bg-slate-900 border-b border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="px-2.5 py-1 rounded-md bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-semibold">ZERO POS</span>
+      <span id="activeTableBadge" class="px-2.5 py-1 rounded-md bg-slate-800 text-amber-300 font-medium">Sin mesa seleccionada</span>
+      <span id="activeGuestsBadge" class="hidden px-2.5 py-1 rounded-md bg-sky-900/60 border border-sky-500/40 text-sky-200 font-medium">0 clientes</span>
+      <select id="clientSelect" onchange="setSelectedClient(this.value)"
+        class="bg-slate-800 border border-slate-700 rounded-md px-2.5 py-1 text-xs text-slate-100">
+      </select>
+      <button type="button" onclick="openClientModal()" class="px-2.5 py-1 rounded-md bg-emerald-700/40 hover:bg-emerald-700/60 border border-emerald-500/40 text-emerald-200">+ Cliente</button>
+      <span id="cajaMeta" class="text-slate-400">Sincronizado con Zero</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="openView('salones')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700">Mapa de Mesas</button>
+      <button type="button" onclick="openReceivablesDrawer()" class="px-2.5 py-1 rounded-md bg-orange-950/60 hover:bg-orange-900/60 border border-orange-500/40 text-orange-200">Cuentas x Cobrar</button>
+      <button type="button" onclick="openCashClosingModal()" class="px-2.5 py-1 rounded-md bg-purple-900/60 hover:bg-purple-800/70 border border-purple-500/40 text-purple-100 font-semibold">Cierre de Caja / Z</button>
+      <button type="button" onclick="syncFromCore()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700">Sincronizar</button>
+      <button type="button" onclick="openCoreSystemGuard()" class="px-2.5 py-1 rounded-md bg-emerald-700/40 hover:bg-emerald-700/70 border border-emerald-500/40 text-emerald-200 font-semibold">Sistema Principal</button>
+    </div>
+  </div>
+
+  <!-- VISTA 1: SALONES Y MAPA DE MESAS + VENTA RÁPIDA -->
+  <section id="viewSalones" class="flex-1 flex max-w-[1600px] w-full mx-auto">
+    <div class="flex-1 p-4 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl p-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs text-slate-400 font-semibold">Áreas:</span>
+          <button type="button" onclick="setArea('VIP')" data-area="VIP" class="area-btn px-3 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white">VIP</button>
+          <button type="button" onclick="setArea('Lobby')" data-area="Lobby" class="area-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">Lobby</button>
+          <button type="button" onclick="setArea('GENERAL')" data-area="GENERAL" class="area-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">GENERAL</button>
+        </div>
+        <button type="button" onclick="addTableToArea()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold">+ Mesa</button>
+      </div>
+
+      <div id="tablesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3"></div>
+    </div>
+
+    <!-- Barra lateral vertical Venta Rápida (como en referencia) -->
+    <aside class="w-12 sm:w-14 bg-emerald-700 hover:bg-emerald-600 transition flex items-center justify-center cursor-pointer border-l border-emerald-500/40"
+      onclick="startQuickSale()">
+      <span class="vertical-quick-sale text-xs font-extrabold tracking-widest text-white uppercase">
+        VENTA RÁPIDA
+      </span>
+    </aside>
+  </section>
+
+  <!-- VISTA 2: COMANDA (IZQUIERDA) + MENÚ / STOCK / EXTRAS (DERECHA) -->
+  <main id="viewPos" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1600px] w-full mx-auto">
+
+    <!-- Panel izquierdo: Comanda / Ticket tipo referencia -->
+    <aside class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-4">
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-600/20 text-emerald-300 text-xs font-semibold" id="orderTypeBadge">Comer aquí</span>
+            <button type="button" onclick="cycleOrderStatus()" class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold" id="orderStatusBtn">En Espera</button>
+            <button id="tomarPedidoBtn" type="button" onclick="openTomarPedidoModal()" class="hidden px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">Tomar pedido</button>
+            <button id="marcharMesaBtn" type="button" onclick="marcharComanda()" class="hidden px-3 py-1 rounded-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow">Marchar</button>
+            <button id="pantallaMesaBtn" type="button" onclick="toggleFullscreen()" class="hidden px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold">Pantalla</button>
+          </div>
+          <button type="button" onclick="clearTicket()" class="text-xs text-rose-400 hover:text-rose-300 font-medium">Vaciar</button>
+        </div>
+
+        <!-- Tabla de comanda: CANT | DESCRIPCIÓN | PRECIO NETO | TOTAL FINAL -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-1.5 w-14">CANT</th>
+                <th class="py-1.5">DESCRIPCIÓN</th>
+                <th class="py-1.5 text-right">NETO</th>
+                <th class="py-1.5 text-right">TOTAL</th>
+                <th class="py-1.5 w-8"></th>
+              </tr>
+            </thead>
+            <tbody id="ticketItems" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="space-y-3 border-t border-slate-800 pt-3">
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Precio neto (est.)</span>
+          <span id="ticketSubtotal">$0.00</span>
+        </div>
+        <div class="flex justify-between text-xs text-amber-400">
+          <span>Extras seleccionados</span>
+          <span id="ticketExtras">$0.00</span>
+        </div>
+        <div class="flex justify-between items-center bg-slate-950 border border-emerald-500/40 rounded-xl px-4 py-2.5">
+          <span class="text-sm font-bold text-slate-200">Total a Pagar</span>
+          <span id="ticketTotal" class="text-lg font-extrabold text-emerald-400">$0.00</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+          <button type="button" onclick="setPayMethod('Efectivo')" data-pay="Efectivo" class="pay-btn py-2 rounded-lg border border-emerald-500 bg-emerald-600/20 text-emerald-300 font-medium">Efectivo</button>
+          <button type="button" onclick="setPayMethod('Punto de venta')" data-pay="Punto de venta" class="pay-btn py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 font-medium">Punto (Débito)</button>
+          <button type="button" onclick="setPayMethod('Tarjeta de crédito')" data-pay="Tarjeta de crédito" class="pay-btn py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 font-medium">T. Crédito</button>
+          <button type="button" onclick="setPayMethod('Billetera digital / Binance')" data-pay="Billetera digital / Binance" class="pay-btn py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 font-medium">Binance / Wallet</button>
+          <button type="button" onclick="setPayMethod('Transferencia')" data-pay="Transferencia" class="pay-btn py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 font-medium">Transf.</button>
+          <button type="button" onclick="setPayMethod('Por cobrar')" data-pay="Por cobrar" class="pay-btn py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 font-medium">Por cobrar</button>
+        </div>
+
+        <button id="chargeActionBtn" type="button" onclick="chargeTicket()"
+          class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-base shadow-lg transition">
+          Facturar / Cobrar Ticket
+        </button>
+      </div>
+    </aside>
+
+    <!-- Panel derecho: Buscador, tarjetas de recetas con stock y teclas de extras -->
+    <section class="lg:col-span-7 space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="openView('salones')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">← Mesas</button>
+          <input id="searchProductInput" type="search" oninput="renderProducts()" placeholder="Buscar receta o plato..."
+            class="flex-1 min-w-[200px] bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <span id="productCount" class="text-xs text-slate-400">0 ítems</span>
+        </div>
+        <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 max-h-[460px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-amber-400">Teclas de Extras</h2>
+          <span class="text-xs text-slate-400">Toca para sumar al ticket</span>
+        </div>
+        <div id="extrasGrid" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- Modal operativo para clientes, por cobrar y cartera -->
+  <div id="posModal" class="fixed inset-0 z-50 bg-black/75 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 id="posModalTitle" class="text-base font-bold text-emerald-400">Zero Caja</h3>
+        <button type="button" onclick="closePosModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
+      </div>
+      <div id="posModalBody" class="space-y-3 text-xs text-slate-200 max-h-[70vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Área dedicada para impresión de comanda (Cocina / Barra), anulación y pre-cuenta -->
+  <div id="printSlipArea" class="hidden"></div>
+
+  <!-- Pantalla de inicio de sesión obligatoria en Caja -->
+  <div id="cajaLoginOverlay" class="fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1">
+        <div class="text-xl font-extrabold text-amber-400">Zero Caja</div>
+        <p class="text-xs text-slate-400">Selecciona tu usuario e ingresa tu PIN para abrir caja</p>
+      </div>
+      <form onsubmit="handleCajaInitialLogin(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Usuario / Cajero</label>
+          <select id="cajaLoginUserSelect" name="userId" required
+            class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">PIN de acceso</label>
+          <input name="pin" type="password" required autofocus placeholder="Escribe tu PIN"
+            class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <button type="submit"
+          class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-lg transition">
+          Abrir Caja
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./zero-cloud.js"></script>
+
+  <script>
+    const SHARED_KEY = 'mesapulso_state_v1';
+
+    let coreState = null;
+    let activeView = 'salones';
+    let serviceMode = 'Salones';
+    let activeArea = 'VIP';
+    let activeTableId = null;
+    let selectedClientId = '';
+    let orderStatus = 'En Espera';
+    let ticket = [];
+    let selectedExtraIds = [];
+    let payMethod = 'Efectivo';
+    let pendingTableIdForOpen = null;
+    let pendingGuestsCount = 1;
+
+    function defaultTables() {
+      return [
+        { id: 't-vip-1', area: 'VIP', name: 'VIP 1', seats: 2, status: 'Disponible', waiter: '' },
+        { id: 't-vip-2', area: 'VIP', name: 'VIP 2', seats: 4, status: 'Ocupada', waiter: 'Caja' },
+        { id: 't-vip-3', area: 'VIP', name: 'VIP 3', seats: 6, status: 'Disponible', waiter: '' },
+        { id: 't-vip-4', area: 'VIP', name: 'VIP 4', seats: 4, status: 'Cerrada', waiter: 'Admin' },
+        { id: 't-lobby-1', area: 'Lobby', name: 'L-01', seats: 4, status: 'Disponible', waiter: '' },
+        { id: 't-lobby-2', area: 'Lobby', name: 'L-02', seats: 2, status: 'Ocupada', waiter: 'Caja' },
+        { id: 't-gen-1', area: 'GENERAL', name: 'M-01', seats: 4, status: 'Disponible', waiter: '' },
+        { id: 't-gen-2', area: 'GENERAL', name: 'M-02', seats: 6, status: 'Disponible', waiter: '' }
+      ];
+    }
+
+    function loadCoreState() {
+      try {
+        const raw = localStorage.getItem(SHARED_KEY);
+        const base = raw ? JSON.parse(raw) : {};
+        return {
+          currentUserId: base.currentUserId || 'u-ventas',
+          users: Array.isArray(base.users) && base.users.length ? base.users : [{ id: 'u-ventas', name: 'Caja Ventas', role: 'Personal de ventas' }],
+          insumos: Array.isArray(base.insumos) ? base.insumos : [],
+          subRecipes: Array.isArray(base.subRecipes) ? base.subRecipes : [],
+          recetas: Array.isArray(base.recetas) ? base.recetas : [],
+          extrasKeys: Array.isArray(base.extrasKeys) ? base.extrasKeys : [],
+          salesLog: Array.isArray(base.salesLog) ? base.salesLog : [],
+          tables: Array.isArray(base.tables) && base.tables.length ? base.tables : defaultTables(),
+          tableOrders: base.tableOrders && typeof base.tableOrders === 'object' ? base.tableOrders : {},
+          tableGuests: base.tableGuests && typeof base.tableGuests === 'object' ? base.tableGuests : {},
+          frequentClients: Array.isArray(base.frequentClients) ? base.frequentClients : [
+            { id: 'c-1', name: 'Cliente Mostrador', taxId: 'CF', phone: '', creditLimit: 0 }
+          ],
+          receivables: Array.isArray(base.receivables) ? base.receivables : [],
+          kitchenVoidLogs: Array.isArray(base.kitchenVoidLogs) ? base.kitchenVoidLogs : [],
+          zReports: Array.isArray(base.zReports) ? base.zReports : [],
+          fiscalPrinter: base.fiscalPrinter || { enabled: false, mode: 'SpoolerHTTP', endpointUrl: '', serialNumber: 'MP-FISCAL-001', taxRate: 16 }
+        };
+      } catch (err) {
+        console.warn('Error leyendo estado compartido:', err);
+        return {
+          currentUserId: 'u-ventas',
+          users: [{ id: 'u-ventas', name: 'Caja Ventas', role: 'Personal de ventas' }],
+          insumos: [],
+          subRecipes: [],
+          recetas: [],
+          extrasKeys: [],
+          salesLog: [],
+          tables: defaultTables(),
+          tableOrders: {},
+          tableGuests: {},
+          frequentClients: [{ id: 'c-1', name: 'Cliente Mostrador', taxId: 'CF', phone: '', creditLimit: 0 }],
+          receivables: [],
+          kitchenVoidLogs: [],
+          zReports: [],
+          fiscalPrinter: { enabled: false, mode: 'SpoolerHTTP', endpointUrl: '', serialNumber: 'MP-FISCAL-001', taxRate: 16 }
+        };
+      }
+    }
+
+    function saveCoreState() {
+      try {
+        const raw = localStorage.getItem(SHARED_KEY);
+        const base = raw ? JSON.parse(raw) : {};
+        const merged = {
+          ...base,
+          currentUserId: coreState.currentUserId,
+          insumos: coreState.insumos,
+          subRecipes: coreState.subRecipes,
+          recetas: coreState.recetas,
+          extrasKeys: coreState.extrasKeys,
+          salesLog: coreState.salesLog,
+          tables: coreState.tables,
+          tableOrders: coreState.tableOrders,
+          tableGuests: coreState.tableGuests,
+          frequentClients: coreState.frequentClients,
+          receivables: coreState.receivables,
+          kitchenVoidLogs: coreState.kitchenVoidLogs,
+          zReports: coreState.zReports || []
+        };
+        localStorage.setItem(SHARED_KEY, JSON.stringify(merged));
+      } catch (err) {
+        console.error('Error guardando estado compartido:', err);
+        toast('No se pudo guardar en el sistema principal.', 'error');
+      }
+    }
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function toast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const cls = type === 'success' ? 'bg-emerald-700 border-emerald-500' : type === 'error' ? 'bg-rose-800 border-rose-500' : 'bg-slate-800 border-slate-600';
+      const el = document.createElement('div');
+      el.className = `border rounded-xl px-4 py-2.5 text-xs font-medium text-white shadow-lg ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function openPosModal(title, html) {
+      document.getElementById('posModalTitle').textContent = title;
+      document.getElementById('posModalBody').innerHTML = html;
+      const m = document.getElementById('posModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closePosModal() {
+      const m = document.getElementById('posModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function toggleQuickDrawer() {
+      const lines = [
+        `Vista actual: ${activeView === 'pos' ? 'Comanda / Menús' : 'Mapa de Mesas'}`,
+        `Modo: ${serviceMode}`,
+        `Recetas sincronizadas: ${(coreState.recetas || []).length}`,
+        `Teclas de extras: ${(coreState.extrasKeys || []).length}`,
+        `Cuentas por cobrar: ${(coreState.receivables || []).length}`,
+        `Anulaciones registradas: ${(coreState.kitchenVoidLogs || []).length}`
+      ];
+      openPosModal('Acceso rápido — Zero Caja', `
+        <div class="space-y-2">
+          ${lines.map(l => `<div class="bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">${escapeHtml(l)}</div>`).join('')}
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button type="button" onclick="closePosModal(); openView('salones');" class="bg-emerald-600 hover:bg-emerald-500 py-2 rounded-lg font-semibold text-white">Ir a Salones</button>
+            <button type="button" onclick="closePosModal(); openView('pos');" class="bg-purple-700 hover:bg-purple-600 py-2 rounded-lg font-semibold text-white">Ir a Menús</button>
+            <button type="button" onclick="closePosModal(); openReceivablesDrawer();" class="bg-orange-600 hover:bg-orange-500 py-2 rounded-lg font-semibold text-white">Cuentas x Cobrar</button>
+            <button type="button" onclick="closePosModal(); openCashClosingModal();" class="bg-indigo-600 hover:bg-indigo-500 py-2 rounded-lg font-semibold text-white">Cierre de Caja / Z</button>
+            <button type="button" onclick="closePosModal(); syncFromCore();" class="col-span-2 bg-slate-700 hover:bg-slate-600 py-2 rounded-lg font-semibold text-white">Sincronizar</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function setServiceMode(mode) {
+      serviceMode = mode === 'Delivery' ? 'Delivery' : 'Salones';
+      const salonesBtn = document.getElementById('modeSalonesBtn');
+      const deliveryBtn = document.getElementById('modeDeliveryBtn');
+      if (salonesBtn) {
+        salonesBtn.className = serviceMode === 'Salones'
+          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-white shadow'
+          : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-900/50 hover:bg-emerald-900 text-white';
+      }
+      if (deliveryBtn) {
+        deliveryBtn.className = serviceMode === 'Delivery'
+          ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-white shadow'
+          : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600/90 hover:bg-blue-600 text-white';
+      }
+      if (serviceMode === 'Delivery') {
+        activeTableId = 'DELIVERY';
+        orderTypeBadgeSync('Delivery');
+        openView('pos');
+      } else {
+        orderTypeBadgeSync('Comer aquí');
+      }
+      renderHeader();
+    }
+
+    function orderTypeBadgeSync(text) {
+      const badge = document.getElementById('orderTypeBadge');
+      if (badge) badge.textContent = text;
+    }
+
+    function newOrder() {
+      clearTicket();
+      activeTableId = null;
+      openView('pos');
+      toast('Nueva comanda lista.', 'info');
+    }
+
+    function saveCurrentOrder() {
+      if (isInsideRealTable()) {
+        coreState.tableOrders[activeTableId] = ticket.map(i => ({ ...i }));
+        const table = coreState.tables.find(t => t.id === activeTableId);
+        if (table && ticket.length) {
+          const user = coreState.users.find(u => u.id === coreState.currentUserId) || coreState.users[0];
+          table.status = 'Ocupada';
+          table.waiter = user ? user.name : 'Caja';
+        }
+      }
+      saveCoreState();
+      renderTables();
+      toast('Comanda guardada.', 'success');
+    }
+
+    function printOrderPreview() {
+      if (!ticket.length) {
+        toast('No hay ítems para imprimir.', 'error');
+        return;
+      }
+      const lines = ticket.map(i => `${i.qty}x ${i.name}  $${(Number(i.price || 0) * Number(i.qty || 0)).toFixed(2)}`);
+      const total = document.getElementById('ticketTotal')?.textContent || '$0.00';
+      printSlipHtml('COMANDA / VISTA PREVIA', lines, `TOTAL: ${total}`);
+    }
+
+    function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      } catch {
+        toast('Pantalla completa no disponible en este contexto.', 'info');
+      }
+    }
+
+    function changeCashier(userId) {
+      coreState.currentUserId = userId;
+      saveCoreState();
+      renderHeader();
+    }
+
+    function syncFromCore() {
+      coreState = loadCoreState();
+      renderPOS();
+      toast('Datos sincronizados con Zero.', 'success');
+    }
+
+    function openCoreSystemGuard() {
+      openPosModal('Acceso al Sistema Principal (Zero)', `
+        <form onsubmit="verifyCoreAccess(event)" class="space-y-3">
+          <p class="text-slate-300">Ingresa el código de <strong>Administrador</strong> o <strong>Técnico de sistema</strong> para abrir el sistema principal.</p>
+          <input name="code" type="password" required autofocus placeholder="Código de acceso"
+            class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg font-bold text-white">Ingresar</button>
+        </form>
+      `);
+    }
+
+    function applyRemoteCoreState(nextState) {
+      coreState = nextState;
+      renderPOS();
+    }
+    window.applyRemoteCoreState = applyRemoteCoreState;
+
+    function isEmbeddedCanvasPreview() {
+      try {
+        if (window.self !== window.top) return true;
+        const proto = window.location.protocol;
+        return proto === 'about:' || proto === 'blob:' || proto === 'data:';
+      } catch {
+        return true;
+      }
+    }
+
+    function verifyCoreAccess(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const entered = String(fd.get('code') || '').trim();
+      const cloudAdminCode = String(window.__cloudAdminSwitchCode || '').trim();
+      const manualTechCode = 'pegasus';
+
+      const isAdminMatch = Boolean(cloudAdminCode && entered === cloudAdminCode);
+      const isTechMatch = entered === manualTechCode;
+
+      if (isAdminMatch || isTechMatch) {
+        closePosModal();
+        if (isEmbeddedCanvasPreview()) {
+          openPosModal('Acceso concedido — Vista previa', `
+            <div class="space-y-3 text-slate-300">
+              <p>Código válido. La vista previa del canvas no permite navegar a un segundo archivo HTML (<code class="text-emerald-400">gastrocontrol.html</code>).</p>
+              <p>Cuando ambos archivos estén publicados juntos en GitHub Pages, este botón te llevará directamente al sistema principal.</p>
+              <button type="button" onclick="closePosModal()" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2 rounded-lg font-bold text-white">Entendido</button>
+            </div>
+          `);
+          return;
+        }
+        window.location.href = 'Sistema.html';
+      } else {
+        toast('Código incorrecto. Admin: nube | Técnico: manual.', 'error');
+      }
+    }
+
+    function openTomarPedidoModal() {
+      const recipes = (coreState.recetas || []).filter(r => r.showInCashier !== false);
+      const extras = coreState.extrasKeys || [];
+      openPosModal('Tomar pedido — Platos y Extras', `
+        <div class="space-y-4">
+          <div>
+            <div class="text-xs font-semibold text-emerald-400 mb-2">Platos / Recetas</div>
+            <div class="grid grid-cols-2 gap-2">
+              ${recipes.map(r => `
+                <button type="button" onclick="addToTicket('${r.id}'); renderTicket();" class="text-left bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg p-2.5">
+                  <div class="font-semibold text-white">${escapeHtml(r.name)}</div>
+                  <div class="text-emerald-400">$${Number(r.price || 0).toFixed(2)}</div>
+                </button>
+              `).join('') || '<p class="text-slate-500">Sin recetas.</p>'}
+            </div>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-amber-400 mb-2">Teclas de Extras</div>
+            <div class="flex flex-wrap gap-2">
+              ${extras.map(ex => {
+                const active = selectedExtraIds.includes(ex.id);
+                return `<button type="button" onclick="toggleExtra('${ex.id}'); openTomarPedidoModal();" class="px-3 py-1.5 rounded-lg border ${active ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-200'}">${escapeHtml(ex.label)} +$${Number(ex.price || 0).toFixed(2)}</button>`;
+              }).join('') || '<p class="text-slate-500">Sin extras.</p>'}
+            </div>
+          </div>
+          <button type="button" onclick="saveCurrentOrder(); closePosModal();" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg font-bold text-white">Guardar en comanda</button>
+        </div>
+      `);
+    }
+
+    function getStationForRecipe(receta) {
+      const station = String(receta?.station || '').toLowerCase();
+      if (station.includes('barra') || station.includes('bar') || station.includes('bebida')) return 'BARRA';
+      const name = String(receta?.name || '').toLowerCase();
+      if (name.includes('trago') || name.includes('coctel') || name.includes('cerveza') || name.includes('jugo') || name.includes('refresco') || name.includes('vino')) {
+        return 'BARRA';
+      }
+      return 'COCINA';
+    }
+
+    function isInsideRealTable() {
+      return Boolean(
+        activeTableId &&
+        activeTableId !== 'DELIVERY' &&
+        activeTableId !== 'VENTA_RAPIDA' &&
+        Array.isArray(coreState?.tables) &&
+        coreState.tables.some(t => t.id === activeTableId)
+      );
+    }
+
+    function getRecipeStockAvailable(receta) {
+      const items = Array.isArray(receta?.items) ? receta.items : [];
+      if (!items.length) return 999;
+      let minPortions = Infinity;
+      for (const ing of items) {
+        const needed = Number(ing?.qty || 0);
+        if (needed <= 0) continue;
+        const ins = (coreState?.insumos || []).find(i => i.id === ing.insumoId);
+        if (!ins) return 0;
+        const portions = Math.floor(Number(ins.stock || 0) / needed);
+        if (portions < minPortions) minPortions = portions;
+      }
+      return Number.isFinite(minPortions) ? Math.max(0, minPortions) : 999;
+    }
+
+    function printSlipHtml(title, lines, totalText = '') {
+      const user = coreState.users.find(u => u.id === coreState.currentUserId) || coreState.users[0] || { name: 'Caja' };
+      const tableLabel = activeTableId === 'DELIVERY' ? 'DELIVERY' : activeTableId === 'VENTA_RAPIDA' ? 'VENTA RAPIDA' : (activeTableId || 'MESA');
+      const client = coreState.frequentClients.find(c => c.id === selectedClientId);
+      const area = document.getElementById('printSlipArea');
+      area.innerHTML = `
+        <div style="max-width:300px;margin:0 auto;">
+          <div style="text-align:center;font-weight:bold;font-size:15px;">ZERO</div>
+          <div style="text-align:center;font-weight:bold;margin:4px 0;">${escapeHtml(title)}</div>
+          <div>Fecha: ${new Date().toLocaleString()}</div>
+          <div>Mesa/Canal: ${escapeHtml(tableLabel)} · Cajero: ${escapeHtml(user.name)}</div>
+          ${client ? `<div>Cliente: ${escapeHtml(client.name)} (${escapeHtml(client.taxId || '')})</div>` : ''}
+          <hr style="border-top:1px dashed #000;margin:8px 0;" />
+          ${lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')}
+          ${totalText ? `<hr style="border-top:1px dashed #000;margin:8px 0;" /><div style="font-weight:bold;font-size:14px;">${escapeHtml(totalText)}</div>` : ''}
+        </div>
+      `;
+      area.classList.remove('hidden');
+      window.print?.();
+      setTimeout(() => area.classList.add('hidden'), 500);
+    }
+
+    function setSelectedClient(id) {
+      selectedClientId = id;
+    }
+
+    function openClientModal() {
+      openPosModal('Agregar cliente frecuente', `
+        <form onsubmit="saveFrequentClient(event)" class="space-y-3">
+          <input name="name" required placeholder="Nombre o razón social" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          <input name="taxId" placeholder="RIF / DNI / Identificación" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          <input name="phone" placeholder="Teléfono" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          <input name="creditLimit" type="number" step="0.01" min="0" value="0" placeholder="Límite de crédito" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2 rounded-lg font-bold">Guardar cliente</button>
+        </form>
+      `);
+    }
+
+    function saveFrequentClient(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const client = {
+        id: 'c-' + Date.now(),
+        name: String(fd.get('name') || '').trim(),
+        taxId: String(fd.get('taxId') || '').trim(),
+        phone: String(fd.get('phone') || '').trim(),
+        creditLimit: Number(fd.get('creditLimit')) || 0
+      };
+      coreState.frequentClients.push(client);
+      selectedClientId = client.id;
+      saveCoreState();
+      closePosModal();
+      renderHeader();
+      toast(`Cliente frecuente agregado: ${client.name}`, 'success');
+    }
+
+    function marcharComanda() {
+      if (!ticket.length) {
+        toast('No hay ítems en la comanda para marchar.', 'error');
+        return;
+      }
+      const pending = ticket.filter(item => Number(item.qty) > Number(item.marchedQty || 0));
+      if (!pending.length) {
+        toast('Todos los ítems ya fueron marchados.', 'info');
+        return;
+      }
+
+      const cocinaLines = [];
+      const barraLines = [];
+
+      for (const item of pending) {
+        const delta = Number(item.qty) - Number(item.marchedQty || 0);
+        const receta = coreState.recetas.find(r => r.id === item.recetaId);
+        const station = getStationForRecipe(receta);
+        item.marchedQty = item.qty;
+        const line = `${delta}x ${item.name}`;
+        if (station === 'BARRA') barraLines.push(line);
+        else cocinaLines.push(line);
+      }
+
+      saveCurrentOrder();
+      renderTicket();
+
+      if (cocinaLines.length) {
+        printSlipHtml('COMANDA MARCHADA — COCINA', cocinaLines);
+      }
+      if (barraLines.length) {
+        printSlipHtml('COMANDA MARCHADA — BARRA', barraLines);
+      }
+      toast(`Comanda marchada (${cocinaLines.length ? 'Cocina' : ''}${cocinaLines.length && barraLines.length ? ' y ' : ''}${barraLines.length ? 'Barra' : ''}).`, 'success');
+    }
+
+    function printPreCuenta() {
+      if (!ticket.length) {
+        toast('Agrega ítems para imprimir la pre-cuenta.', 'error');
+        return;
+      }
+      const activeExtras = coreState.extrasKeys.filter(ex => selectedExtraIds.includes(ex.id));
+      const subtotal = ticket.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0);
+      const extrasTotal = activeExtras.reduce((s, e) => s + Number(e.price || 0), 0);
+      const total = subtotal + extrasTotal;
+
+      const lines = ticket.map(i => `${i.qty}x ${i.name}  $${(Number(i.qty || 0) * Number(i.price || 0)).toFixed(2)}`);
+      for (const ex of activeExtras) {
+        lines.push(`+ Extra: ${ex.label}  $${Number(ex.price || 0).toFixed(2)}`);
+      }
+      printSlipHtml('PRE-CUENTA (NO FISCAL)', lines, `TOTAL: $${total.toFixed(2)}`);
+    }
+
+    function addToTicket(recetaId) {
+      saveCurrentOrder();
+      renderTicket();
+
+      const slipSections = [];
+      if (cocinaLines.length) {
+        slipSections.push({ title: 'COMANDA MARCHADA — COCINA', lines: cocinaLines });
+      }
+      if (barraLines.length) {
+        slipSections.push({ title: 'COMANDA MARCHADA — BARRA', lines: barraLines });
+      }
+
+      if (slipSections.length === 1) {
+        printSlipHtml(slipSections[0].title, slipSections[0].lines);
+      } else if (slipSections.length > 1) {
+        const user = coreState.users.find(u => u.id === coreState.currentUserId) || coreState.users[0] || { name: 'Caja' };
+        const tableLabel = activeTableId === 'DELIVERY' ? 'DELIVERY' : activeTableId === 'VENTA_RAPIDA' ? 'VENTA RAPIDA' : (activeTableId || 'MESA');
+        const area = document.getElementById('printSlipArea');
+        area.innerHTML = slipSections.map((sec, idx) => `
+          <div style="max-width:300px;margin:0 auto;${idx < slipSections.length - 1 ? 'page-break-after:always;margin-bottom:24px;' : ''}">
+            <div style="text-align:center;font-weight:bold;font-size:15px;">ZERO</div>
+            <div style="text-align:center;font-weight:bold;margin:4px 0;">${escapeHtml(sec.title)}</div>
+            <div>Fecha: ${new Date().toLocaleString()}</div>
+            <div>Mesa/Canal: ${escapeHtml(tableLabel)} · Cajero: ${escapeHtml(user.name)}</div>
+            <hr style="border-top:1px dashed #000;margin:8px 0;" />
+            ${sec.lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')}
+          </div>
+        `).join('');
+        area.classList.remove('hidden');
+        window.print?.();
+        setTimeout(() => area.classList.add('hidden'), 500);
+      }
+      toast(`Comanda marchada (${cocinaLines.length ? 'Cocina' : ''}${cocinaLines.length && barraLines.length ? ' y ' : ''}${barraLines.length ? 'Barra' : ''}).`, 'success');
+    }
+
+    function printPreCuenta() {
+      if (!ticket.length) {
+        toast('Agrega ítems para imprimir la pre-cuenta.', 'error');
+        return;
+      }
+      const activeExtras = coreState.extrasKeys.filter(ex => selectedExtraIds.includes(ex.id));
+      const subtotal = ticket.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0);
+      const extrasTotal = activeExtras.reduce((s, e) => s + Number(e.price || 0), 0);
+      const total = subtotal + extrasTotal;
+
+      const lines = ticket.map(i => `${i.qty}x ${i.name}  $${(Number(i.qty || 0) * Number(i.price || 0)).toFixed(2)}`);
+      for (const ex of activeExtras) {
+        lines.push(`+ Extra: ${ex.label}  $${Number(ex.price || 0).toFixed(2)}`);
+      }
+      printSlipHtml('PRE-CUENTA (NO FISCAL)', lines, `TOTAL: $${total.toFixed(2)}`);
+    }
+
+    function addToTicket(recetaId) {
+      const receta = (coreState.recetas || []).find(r => r.id === recetaId);
+      if (!receta) {
+        toast('No se encontró la receta seleccionada.', 'error');
+        return;
+      }
+      const existing = ticket.find(item => item.recetaId === recetaId);
+      if (existing) {
+        existing.qty = Number(existing.qty || 0) + 1;
+      } else {
+        ticket.push({
+          recetaId: receta.id,
+          name: receta.name,
+          price: Number(receta.price || 0),
+          qty: 1,
+          marchedQty: 0,
+          station: getStationForRecipe(receta)
+        });
+      }
+      renderTicket();
+      toast(`Agregado: ${receta.name}`, 'info');
+    }
+
+    function updateTicketQty(idx, delta) {
+      const item = ticket[idx];
+      if (!item) return;
+      const nextQty = Number(item.qty || 0) + Number(delta || 0);
+      if (nextQty <= 0) {
+        ticket.splice(idx, 1);
+      } else {
+        const marchedQty = Number(item.marchedQty || 0);
+        if (delta < 0 && marchedQty > nextQty) {
+          item.marchedQty = nextQty;
+        }
+        item.qty = nextQty;
+      }
+      renderTicket();
+    }
+
+    function toggleExtra(extraId) {
+      if (selectedExtraIds.includes(extraId)) {
+        selectedExtraIds = selectedExtraIds.filter(id => id !== extraId);
+      } else {
+        selectedExtraIds.push(extraId);
+      }
+      renderExtras();
+      renderTicket();
+    }
+
+    function clearTicket() {
+      ticket = [];
+      selectedExtraIds = [];
+      renderExtras();
+      renderTicket();
+    }
+
+    function openView(view) {
+      activeView = view === 'pos' ? 'pos' : 'salones';
+      const salonesEl = document.getElementById('viewSalones');
+      const posEl = document.getElementById('viewPos');
+      if (salonesEl) salonesEl.classList.toggle('hidden', activeView !== 'salones');
+      if (posEl) posEl.classList.toggle('hidden', activeView !== 'pos');
+      renderPOS();
+    }
+
+    function setArea(area) {
+      activeArea = area;
+      document.querySelectorAll('.area-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-area') === area;
+        btn.className = isCurrent
+          ? 'area-btn px-3 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white'
+          : 'area-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300';
+      });
+      renderTables();
+    }
+
+    function addTableToArea() {
+      const areaTables = (coreState.tables || []).filter(t => t.area === activeArea);
+      const nextNum = areaTables.length + 1;
+      const prefix = activeArea === 'VIP' ? 'VIP ' : activeArea === 'Lobby' ? 'L-' : 'M-';
+      const defaultName = activeArea === 'VIP' ? `${prefix}${nextNum}` : `${prefix}${String(nextNum).padStart(2, '0')}`;
+
+      openPosModal(`Agregar mesa en ${activeArea}`, `
+        <form onsubmit="confirmAddTableToArea(event)" class="space-y-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Nombre de la mesa</label>
+            <input name="name" required value="${escapeHtml(defaultName)}" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Capacidad (sillas)</label>
+            <input name="seats" type="number" min="1" max="30" required value="4" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg font-bold text-white">Crear mesa</button>
+        </form>
+      `);
+    }
+
+    function confirmAddTableToArea(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = String(fd.get('name') || '').trim();
+      const seats = Math.max(1, Number(fd.get('seats')) || 4);
+      if (!name) return;
+
+      coreState.tables = Array.isArray(coreState.tables) ? coreState.tables : [];
+      coreState.tables.push({
+        id: 't-' + Date.now(),
+        area: activeArea,
+        name,
+        seats,
+        status: 'Disponible',
+        waiter: ''
+      });
+      saveCoreState();
+      closePosModal();
+      renderTables();
+      toast(`Mesa "${name}" agregada en ${activeArea}.`, 'success');
+    }
+
+    function selectTable(tableId) {
+      const table = (coreState.tables || []).find(t => t.id === tableId);
+      if (!table) return;
+      activeTableId = tableId;
+      serviceMode = 'Salones';
+      orderTypeBadgeSync('Comer aquí');
+      const existingOrder = coreState.tableOrders?.[tableId];
+      ticket = Array.isArray(existingOrder) ? existingOrder.map(i => ({ ...i })) : [];
+      selectedExtraIds = [];
+      openView('pos');
+    }
+
+    function startQuickSale() {
+      activeTableId = 'VENTA_RAPIDA';
+      serviceMode = 'Salones';
+      orderTypeBadgeSync('Venta Rápida');
+      ticket = [];
+      selectedExtraIds = [];
+      openView('pos');
+    }
+
+    function cycleOrderStatus() {
+      const statuses = ['En Espera', 'Preparando', 'Listo', 'Servido'];
+      const idx = statuses.indexOf(orderStatus);
+      orderStatus = statuses[(idx + 1) % statuses.length];
+      const btn = document.getElementById('orderStatusBtn');
+      if (btn) btn.textContent = orderStatus;
+    }
+
+    function setPayMethod(method) {
+      payMethod = method;
+      document.querySelectorAll('.pay-btn').forEach(btn => {
+        const active = btn.getAttribute('data-pay') === method;
+        btn.className = active
+          ? 'pay-btn py-2 rounded-lg border border-emerald-500 bg-emerald-600/20 text-emerald-300 font-medium'
+          : 'pay-btn py-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 font-medium';
+      });
+      const chargeBtn = document.getElementById('chargeActionBtn');
+      if (chargeBtn) {
+        chargeBtn.textContent = method === 'Por cobrar' ? 'Marcar como Por Cobrar' : 'Facturar / Cobrar Ticket';
+      }
+    }
+
+    function renderTables() {
+      const grid = document.getElementById('tablesGrid');
+      if (!grid) return;
+      const areaTables = (coreState.tables || []).filter(t => t.area === activeArea);
+      if (!areaTables.length) {
+        grid.innerHTML = `<div class="col-span-full text-center text-slate-400 text-xs py-8 bg-slate-900 border border-slate-800 rounded-xl">No hay mesas en ${escapeHtml(activeArea)}. Usa "+ Mesa" para agregar una.</div>`;
+        return;
+      }
+      grid.innerHTML = areaTables.map(t => {
+        const isOcupada = t.status === 'Ocupada';
+        const isCerrada = t.status === 'Cerrada';
+        const badgeCls = isCerrada
+          ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+          : isOcupada
+            ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+            : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+        const cardBorder = isCerrada
+          ? 'border-amber-500/50 bg-amber-950/20'
+          : isOcupada
+            ? 'border-rose-500/50 bg-rose-950/20'
+            : 'border-emerald-500/40 bg-slate-900 hover:border-emerald-400';
+        const hasOrder = Array.isArray(coreState.tableOrders?.[t.id]) && coreState.tableOrders[t.id].length > 0;
+        return `
+          <button type="button" onclick="selectTable('${t.id}')"
+            class="text-left rounded-2xl border p-4 transition flex flex-col justify-between gap-3 ${cardBorder}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-sm text-white">${escapeHtml(t.name)}</div>
+                <div class="text-[11px] text-slate-400">${Number(t.seats || 4)} sillas</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeCls}">${escapeHtml(t.status || 'Disponible')}</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-300 pt-2 border-t border-slate-800/80">
+              <span>${escapeHtml(t.waiter || 'Libre')}</span>
+              ${hasOrder ? '<span class="text-amber-300 font-semibold">Comanda</span>' : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('productsGrid');
+      const countEl = document.getElementById('productCount');
+      if (!grid) return;
+      const query = String(document.getElementById('searchProductInput')?.value || '').trim().toLowerCase();
+      const recipes = (coreState.recetas || [])
+        .filter(r => r.showInCashier !== false)
+        .filter(r => !query || String(r.name || '').toLowerCase().includes(query));
+      if (countEl) countEl.textContent = `${recipes.length} ítems`;
+
+      if (!recipes.length) {
+        grid.innerHTML = `<div class="col-span-full text-center text-slate-400 text-xs py-8">No hay recetas disponibles. Sincroniza o crea recetas en Zero.</div>`;
+        return;
+      }
+
+      grid.innerHTML = recipes.map(r => {
+        const available = getRecipeStockAvailable(r);
+        const outOfStock = available <= 0;
+        const price = Number(r.price || 0);
+        return `
+          <button type="button" onclick="addToTicket('${r.id}')"
+            class="group text-left bg-slate-950 border ${outOfStock ? 'border-rose-500/50' : 'border-slate-800 hover:border-emerald-500'} rounded-xl p-3 flex flex-col justify-between gap-2 transition">
+            <div class="flex items-start justify-between gap-1">
+              <span class="font-semibold text-xs text-slate-100 group-hover:text-emerald-300 leading-snug">${escapeHtml(r.name)}</span>
+              ${outOfStock ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-rose-600/30 text-rose-300 text-[10px] font-bold">Sin stock</span>' : ''}
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px]">
+              <span class="font-bold text-emerald-400">$${price.toFixed(2)}</span>
+              <span class="${outOfStock ? 'text-rose-400' : 'text-slate-400'}">${available > 500 ? 'Disp.' : `${available} disp.`}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderExtras() {
+      const grid = document.getElementById('extrasGrid');
+      if (!grid) return;
+      const extras = coreState.extrasKeys || [];
+      if (!extras.length) {
+        grid.innerHTML = `<span class="text-xs text-slate-500">No hay teclas de extras configuradas en Zero.</span>`;
+        return;
+      }
+      grid.innerHTML = extras.map(ex => {
+        const active = selectedExtraIds.includes(ex.id);
+        return `
+          <button type="button" onclick="toggleExtra('${ex.id}')"
+            class="px-3 py-2 rounded-xl border text-xs font-semibold transition ${active
+              ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+              : 'bg-slate-950 border-slate-800 text-slate-200 hover:border-amber-500/60'}">
+            ${escapeHtml(ex.label)} <span class="text-amber-300">+$${Number(ex.price || 0).toFixed(2)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTicket() {
+      const tbody = document.getElementById('ticketItems');
+      if (!tbody) return;
+      const taxRate = Number(coreState.fiscalPrinter?.taxRate || 16) / 100;
+
+      if (!ticket.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">Ticket vacío. Selecciona platos del menú.</td></tr>`;
+      } else {
+        tbody.innerHTML = ticket.map((item, idx) => {
+          const lineTotal = Number(item.price || 0) * Number(item.qty || 0);
+          const netUnit = Number(item.price || 0) / (1 + taxRate);
+          const marchedBadge = Number(item.marchedQty || 0) > 0
+            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">M:${item.marchedQty}</span>`
+            : '';
+          return `
+            <tr>
+              <td class="py-2">
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="updateTicketQty(${idx}, -1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">-</button>
+                  <span class="w-5 text-center font-bold">${Number(item.qty)}</span>
+                  <button type="button" onclick="updateTicketQty(${idx}, 1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">+</button>
+                </div>
+              </td>
+              <td class="py-2 pr-2">
+                <div class="font-medium text-slate-100 leading-tight">${escapeHtml(item.name)}${marchedBadge}</div>
+              </td>
+              <td class="py-2 text-right text-slate-400">${netUnit.toFixed(2)}</td>
+              <td class="py-2 text-right font-semibold text-emerald-300">${lineTotal.toFixed(2)}</td>
+              <td class="py-2 text-right">
+                <button type="button" onclick="updateTicketQty(${idx}, -${Number(item.qty)})" class="text-rose-400 hover:text-rose-300">✕</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const activeExtras = (coreState.extrasKeys || []).filter(ex => selectedExtraIds.includes(ex.id));
+      const subtotal = ticket.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0);
+      const extrasTotal = activeExtras.reduce((s, e) => s + Number(e.price || 0), 0);
+      const total = subtotal + extrasTotal;
+      const netEst = total / (1 + taxRate);
+
+      const subtotalEl = document.getElementById('ticketSubtotal');
+      const extrasEl = document.getElementById('ticketExtras');
+      const totalEl = document.getElementById('ticketTotal');
+      if (subtotalEl) subtotalEl.textContent = `$${netEst.toFixed(2)}`;
+      if (extrasEl) extrasEl.textContent = `$${extrasTotal.toFixed(2)}`;
+      if (totalEl) totalEl.textContent = `$${total.toFixed(2)}`;
+    }
+
+    function renderHeader() {
+      const user = coreState.users.find(u => u.id === coreState.currentUserId) || coreState.users[0] || { name: 'Caja' };
+      const table = coreState.tables.find(t => t.id === activeTableId);
+      const insideTable = isInsideRealTable();
+      const tableLabel = activeTableId === 'DELIVERY' ? 'Delivery' : activeTableId === 'VENTA_RAPIDA' ? 'Venta Rápida' : table ? `${table.area} · ${table.name}` : 'Sin mesa seleccionada';
+      document.getElementById('activeTableBadge').textContent = tableLabel;
+
+      const guestsBadge = document.getElementById('activeGuestsBadge');
+      if (guestsBadge) {
+        const guests = Number(coreState.tableGuests?.[activeTableId] || 0);
+        guestsBadge.classList.toggle('hidden', !insideTable);
+        guestsBadge.textContent = `${guests} cliente(s)`;
+      }
+
+      const preBtn = document.getElementById('preCuentaBtn');
+      if (preBtn) preBtn.classList.toggle('hidden', !insideTable);
+
+      const tomarBtn = document.getElementById('tomarPedidoBtn');
+      if (tomarBtn) tomarBtn.classList.toggle('hidden', !insideTable);
+
+      const marcharBtn = document.getElementById('marcharMesaBtn');
+      if (marcharBtn) marcharBtn.classList.toggle('hidden', !insideTable);
+
+      const pantallaBtn = document.getElementById('pantallaMesaBtn');
+      if (pantallaBtn) pantallaBtn.classList.toggle('hidden', !insideTable);
+
+      document.getElementById('cajaMeta').textContent = `Operador: ${user.name} · xCobrar: ${coreState.receivables.length}`;
+      const sel = document.getElementById('cashierSelect');
+      sel.innerHTML = coreState.users.map(u => `<option value="${u.id}" ${u.id === user.id ? 'selected' : ''}>${escapeHtml(u.name)}</option>`).join('');
+
+      const clientSel = document.getElementById('clientSelect');
+      if (clientSel) {
+        clientSel.innerHTML = `<option value="">Cliente frecuente...</option>` + coreState.frequentClients.map(c =>
+          `<option value="${c.id}" ${c.id === selectedClientId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+        ).join('');
+      }
+    }
+
+    function openPorCobrarModal() {
+      if (!ticket.length) {
+        toast('Agrega productos al ticket para marcar como por cobrar.', 'error');
+        return;
+      }
+      const activeExtras = coreState.extrasKeys.filter(ex => selectedExtraIds.includes(ex.id));
+      const total = ticket.reduce((s, i) => s + i.price * i.qty, 0) + activeExtras.reduce((s, e) => s + Number(e.price || 0), 0);
+
+      openPosModal('Marcar cuenta como Por Cobrar', `
+        <form onsubmit="confirmReceivable(event)" class="space-y-3">
+          <div>
+            <label class="block text-slate-400 mb-1">Cliente frecuente</label>
+            <select name="clientId" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">
+              ${coreState.frequentClients.map(c => `<option value="${c.id}" ${c.id === selectedClientId ? 'selected' : ''}>${escapeHtml(c.name)} (${escapeHtml(c.taxId || 'S/R')})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Nota / Referencia</label>
+            <input name="note" placeholder="Ej: Factura a 15 días, convenio" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          </div>
+          <div class="flex justify-between bg-slate-950 border border-orange-500/40 rounded-lg px-3 py-2 font-bold text-orange-300">
+            <span>Monto por cobrar</span>
+            <span>$${total.toFixed(2)}</span>
+          </div>
+          <button type="submit" class="w-full bg-orange-600 hover:bg-orange-500 py-2.5 rounded-lg font-bold text-white">Registrar Por Cobrar</button>
+        </form>
+      `);
+    }
+
+    function confirmReceivable(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const clientId = String(fd.get('clientId') || '');
+      const client = coreState.frequentClients.find(c => c.id === clientId);
+      const user = coreState.users.find(u => u.id === coreState.currentUserId) || coreState.users[0] || { name: 'Caja' };
+      const activeExtras = coreState.extrasKeys.filter(ex => selectedExtraIds.includes(ex.id));
+      const total = Number((ticket.reduce((s, i) => s + i.price * i.qty, 0) + activeExtras.reduce((s, e) => s + Number(e.price || 0), 0)).toFixed(2));
+
+      coreState.receivables.unshift({
+        id: 'cx-' + Date.now(),
+        date: new Date().toISOString(),
+        clientId,
+        clientName: client ? client.name : 'Cliente',
+        tableId: activeTableId || 'VENTA_RAPIDA',
+        items: ticket.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
+        extras: activeExtras.map(ex => ({ label: ex.label, price: Number(ex.price || 0) })),
+        total,
+        note: String(fd.get('note') || '').trim(),
+        cashier: user.name,
+        status: 'Pendiente'
+      });
+
+      if (activeTableId && activeTableId !== 'DELIVERY' && activeTableId !== 'VENTA_RAPIDA') {
+        delete coreState.tableOrders[activeTableId];
+        const table = coreState.tables.find(t => t.id === activeTableId);
+        if (table) {
+          table.status = 'Disponible';
+          table.waiter = '';
+        }
+      }
+
+      saveCoreState();
+      closePosModal();
+      clearTicket();
+      renderPOS();
+      toast(`Cuenta marcada Por Cobrar ($${total.toFixed(2)}).`, 'success');
+    }
+
+    function openReceivablesDrawer() {
+      const rows = coreState.receivables.length
+        ? coreState.receivables.map(cx => `
+            <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-white">${escapeHtml(cx.clientName)} · <span class="text-orange-300">$${Number(cx.total).toFixed(2)}</span></div>
+                <div class="text-[11px] text-slate-400">${new Date(cx.date).toLocaleDateString()} · ${escapeHtml(cx.note || cx.status)}</div>
+              </div>
+              <button type="button" onclick="settleReceivable('${cx.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Cobrar</button>
+            </div>
+          `).join('')
+        : '<p class="text-slate-500">No hay cuentas pendientes por cobrar.</p>';
+      openPosModal('Cuentas Por Cobrar', rows);
+    }
+
+    function settleReceivable(id) {
+      const idx = coreState.receivables.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      const cx = coreState.receivables[idx];
+      coreState.receivables.splice(idx, 1);
+      coreState.salesLog.unshift({
+        id: 's-' + Date.now(),
+        date: new Date().toISOString(),
+        recetaName: `CXC ${cx.clientName}: ` + (cx.items || []).map(i => `${i.qty}x ${i.name}`).join(', '),
+        basePrice: Number(cx.total || 0),
+        extras: cx.extras || [],
+        total: Number(cx.total || 0),
+        payMethod: 'Crédito / Por Cobrar',
+        mode: serviceMode,
+        tableId: cx.tableId,
+        cashier: cx.cashier
+      });
+      saveCoreState();
+      closePosModal();
+      renderPOS();
+      toast(`Cuenta por cobrar liquidada: $${Number(cx.total).toFixed(2)}`, 'success');
+    }
+
+    function getTodaySalesByMethod() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const totals = {
+        pos: 0,      // Punto de venta (Débito)
+        credit: 0,   // Tarjetas de crédito
+        wallet: 0,   // Billeteras digitales / Binance
+        cash: 0,     // Efectivo
+        transfer: 0  // Transferencias
+      };
+
+      for (const s of (coreState.salesLog || [])) {
+        const sDate = String(s.date || '').slice(0, 10);
+        if (sDate && sDate !== todayKey) continue;
+        const m = String(s.payMethod || '').toLowerCase();
+        const amt = Number(s.total || 0);
+        if (m.includes('crédito') || m.includes('credito')) totals.credit += amt;
+        else if (m.includes('binance') || m.includes('billetera') || m.includes('wallet')) totals.wallet += amt;
+        else if (m.includes('punto') || m.includes('débito') || m.includes('debito') || m === 'tarjeta') totals.pos += amt;
+        else if (m.includes('transferencia')) totals.transfer += amt;
+        else totals.cash += amt;
+      }
+      return totals;
+    }
+
+    function openCashClosingModal() {
+      const sys = getTodaySalesByMethod();
+      const totalSys = sys.pos + sys.credit + sys.wallet + sys.cash + sys.transfer;
+
+      openPosModal('Cierre de Caja y Generación de Reporte Z', `
+        <form id="cashClosingForm" onsubmit="generateAndPrintZFromCaja(event)" class="space-y-3 text-xs">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
+            <div class="font-semibold text-emerald-400">Ventas registradas hoy (${new Date().toLocaleDateString()})</div>
+            <div class="text-slate-300">Ingresa lo arrojado por cada cierre para comparar automáticamente contra el sistema.</div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between">
+                <span class="font-semibold text-sky-300">Punto de venta (Débito)</span>
+                <span class="text-slate-300">Sistema: <strong id="zSysPos">$${sys.pos.toFixed(2)}</strong></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input name="repPos" type="number" step="0.01" min="0" value="${sys.pos.toFixed(2)}" oninput="updateZDiffs()"
+                  placeholder="Monto cierre punto" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                <span id="zDiffPos" class="w-28 text-right font-semibold text-emerald-400">Dif: $0.00</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between">
+                <span class="font-semibold text-indigo-300">Tarjetas de crédito</span>
+                <span class="text-slate-300">Sistema: <strong id="zSysCredit">$${sys.credit.toFixed(2)}</strong></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input name="repCredit" type="number" step="0.01" min="0" value="${sys.credit.toFixed(2)}" oninput="updateZDiffs()"
+                  placeholder="Monto cierre crédito" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                <span id="zDiffCredit" class="w-28 text-right font-semibold text-emerald-400">Dif: $0.00</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between">
+                <span class="font-semibold text-amber-300">Billeteras digitales (Binance)</span>
+                <span class="text-slate-300">Sistema: <strong id="zSysWallet">$${sys.wallet.toFixed(2)}</strong></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input name="repWallet" type="number" step="0.01" min="0" value="${sys.wallet.toFixed(2)}" oninput="updateZDiffs()"
+                  placeholder="Monto cierre Binance/Wallet" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                <span id="zDiffWallet" class="w-28 text-right font-semibold text-emerald-400">Dif: $0.00</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between">
+                <span class="font-semibold text-emerald-300">Efectivo</span>
+                <span class="text-slate-300">Sistema: <strong id="zSysCash">$${sys.cash.toFixed(2)}</strong></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input name="repCash" type="number" step="0.01" min="0" value="${sys.cash.toFixed(2)}" oninput="updateZDiffs()"
+                  placeholder="Efectivo contado" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+                <span id="zDiffCash" class="w-28 text-right font-semibold text-emerald-400">Dif: $0.00</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-purple-500/40 rounded-xl p-3 flex items-center justify-between font-bold">
+            <span>Total sistema del día: $${totalSys.toFixed(2)}</span>
+            <span id="zDiffTotal" class="text-emerald-400">Dif total: $0.00</span>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-bold">
+            Generar e Imprimir Reporte Z
+          </button>
+        </form>
+      `);
+      updateZDiffs();
+    }
+
+    function updateZDiffs() {
+      const form = document.getElementById('cashClosingForm');
+      if (!form) return;
+      const sys = getTodaySalesByMethod();
+      const repPos = Number(form.repPos?.value || 0);
+      const repCredit = Number(form.repCredit?.value || 0);
+      const repWallet = Number(form.repWallet?.value || 0);
+      const repCash = Number(form.repCash?.value || 0);
+
+      const paint = (id, diff) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const ok = Math.abs(diff) < 0.01;
+        el.textContent = `Dif: ${diff >= 0 ? '+' : ''}$${diff.toFixed(2)}`;
+        el.className = `w-28 text-right font-semibold ${ok ? 'text-emerald-400' : diff > 0 ? 'text-sky-400' : 'text-rose-400'}`;
+      };
+
+      const dPos = repPos - sys.pos;
+      const dCredit = repCredit - sys.credit;
+      const dWallet = repWallet - sys.wallet;
+      const dCash = repCash - sys.cash;
+      const dTotal = (repPos + repCredit + repWallet + repCash) - (sys.pos + sys.credit + sys.wallet + sys.cash);
+
+      paint('zDiffPos', dPos);
+      paint('zDiffCredit', dCredit);
+      paint('zDiffWallet', dWallet);
+      paint('zDiffCash', dCash);
+
+      const totalEl = document.getElementById('zDiffTotal');
+      if (totalEl) {
+        const ok = Math.abs(dTotal) < 0.01;
+        totalEl.textContent = `Dif total: ${dTotal >= 0 ? '+' : ''}$${dTotal.toFixed(2)}`;
+        totalEl.className = ok ? 'text-emerald-400' : dTotal > 0 ? 'text-sky-400' : 'text-rose-400';
+      }
+    }
+
+    function generateAndPrintZFromCaja(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const sys = getTodaySalesByMethod();
+      const repPos = Number(fd.get('repPos') || 0);
+      const repCredit = Number(fd.get('repCredit') || 0);
+      const repWallet = Number(fd.get('repWallet') || 0);
+      const repCash = Number(fd.get('repCash') || 0);
+
+      const totalSys = sys.pos + sys.credit + sys.wallet + sys.cash + sys.transfer;
+      const totalRep = repPos + repCredit + repWallet + repCash;
+      const taxRate = Number(coreState.fiscalPrinter?.taxRate || 16);
+      const baseImponible = totalSys / (1 + taxRate / 100);
+      const iva = totalSys - baseImponible;
+
+      coreState.zReports = Array.isArray(coreState.zReports) ? coreState.zReports : [];
+      const zNumber = `Z-${String(coreState.zReports.length + 1).padStart(5, '0')}`;
+      const nowIso = new Date().toISOString();
+      const user = coreState.users.find(u => u.id === coreState.currentUserId) || coreState.users[0] || { name: 'Caja' };
+
+      const zRecord = {
+        number: zNumber,
+        serial: coreState.fiscalPrinter?.serialNumber || 'MP-FISCAL-001',
+        createdAt: nowIso,
+        cashier: user.name,
+        transactions: (coreState.salesLog || []).filter(s => String(s.date || '').slice(0, 10) === nowIso.slice(0, 10)).length,
+        baseImponible: Number(baseImponible.toFixed(2)),
+        iva: Number(iva.toFixed(2)),
+        total: Number(totalSys.toFixed(2)),
+        declaredTotal: Number(totalRep.toFixed(2)),
+        diffTotal: Number((totalRep - (sys.pos + sys.credit + sys.wallet + sys.cash)).toFixed(2)),
+        breakdown: {
+          pos: { system: Number(sys.pos.toFixed(2)), declared: repPos, diff: Number((repPos - sys.pos).toFixed(2)) },
+          credit: { system: Number(sys.credit.toFixed(2)), declared: repCredit, diff: Number((repCredit - sys.credit).toFixed(2)) },
+          wallet: { system: Number(sys.wallet.toFixed(2)), declared: repWallet, diff: Number((repWallet - sys.wallet).toFixed(2)) },
+          cash: { system: Number(sys.cash.toFixed(2)), declared: repCash, diff: Number((repCash - sys.cash).toFixed(2)) }
+        }
+      };
+
+      coreState.zReports.unshift(zRecord);
+      saveCoreState();
+      closePosModal();
+
+      const lines = [
+        `Reporte Z Nro: ${zNumber}`,
+        `Serial Fiscal: ${zRecord.serial}`,
+        `Operador: ${user.name}`,
+        `--- COMPARATIVO DE CIERRE ---`,
+        `POS Débito  Sis:$${sys.pos.toFixed(2)}  Cie:$${repPos.toFixed(2)}  Dif:$${(repPos - sys.pos).toFixed(2)}`,
+        `T. Crédito  Sis:$${sys.credit.toFixed(2)}  Cie:$${repCredit.toFixed(2)}  Dif:$${(repCredit - sys.credit).toFixed(2)}`,
+        `Binance/Wal Sis:$${sys.wallet.toFixed(2)}  Cie:$${repWallet.toFixed(2)}  Dif:$${(repWallet - sys.wallet).toFixed(2)}`,
+        `Efectivo    Sis:$${sys.cash.toFixed(2)}  Cie:$${repCash.toFixed(2)}  Dif:$${(repCash - sys.cash).toFixed(2)}`,
+        `Transfer.   Sis:$${sys.transfer.toFixed(2)}`,
+        `Base Imp.: $${baseImponible.toFixed(2)} | IVA (${taxRate}%): $${iva.toFixed(2)}`
+      ];
+      printSlipHtml(`CIERRE DE CAJA / REPORTE ${zNumber}`, lines, `TOTAL SISTEMA: $${totalSys.toFixed(2)} | DIF: $${zRecord.diffTotal.toFixed(2)}`);
+      toast(`Reporte ${zNumber} generado e enviado a impresión.`, 'success');
+    }
+
+    async function chargeTicket() {
+      if (!ticket.length) {
+        toast('Agrega al menos un producto al ticket.', 'error');
+        return;
+      }
+
+      if (payMethod === 'Por cobrar') {
+        openPorCobrarModal();
+        return;
+      }
+
+      const user = coreState.users.find(u => u.id === coreState.currentUserId) || coreState.users[0] || { name: 'Caja' };
+      const activeExtras = coreState.extrasKeys.filter(ex => selectedExtraIds.includes(ex.id));
+      const extrasTotal = activeExtras.reduce((sum, ex) => sum + Number(ex.price || 0), 0);
+
+      for (const item of ticket) {
+        const receta = coreState.recetas.find(r => r.id === item.recetaId);
+        if (receta) {
+          receta.salesMonth = Number(receta.salesMonth || 0) + item.qty;
+          for (const ing of (receta.items || [])) {
+            const ins = coreState.insumos.find(i => i.id === ing.insumoId);
+            if (ins) ins.stock = Number((Number(ins.stock) - Number(ing.qty || 0) * item.qty).toFixed(2));
+          }
+        }
+      }
+
+      for (const ex of activeExtras) {
+        if (ex.subRecipeId && Number(ex.qty) > 0) {
+          const sr = (coreState.subRecipes || []).find(s => s.id === ex.subRecipeId);
+          if (sr) sr.stock = Number((Number(sr.stock || 0) - Number(ex.qty)).toFixed(2));
+        }
+      }
+
+      const subtotal = ticket.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const total = Number((subtotal + extrasTotal).toFixed(2));
+
+      coreState.salesLog.unshift({
+        id: 's-' + Date.now(),
+        date: new Date().toISOString(),
+        recetaName: ticket.map(t => `${t.qty}x ${t.name}`).join(', '),
+        basePrice: Number(subtotal.toFixed(2)),
+        extras: activeExtras.map(ex => ({ label: ex.label, price: Number(ex.price || 0) })),
+        total,
+        payMethod,
+        mode: serviceMode,
+        tableId: activeTableId,
+        cashier: user.name
+      });
+
+      // Limita el historial activo en memoria/nube para evitar exceder 1 MB en Firestore o 5 MB en localStorage
+      if (coreState.salesLog.length > 500) {
+        coreState.salesLog = coreState.salesLog.slice(0, 500);
+      }
+
+      if (activeTableId && activeTableId !== 'DELIVERY' && activeTableId !== 'VENTA_RAPIDA') {
+        delete coreState.tableOrders[activeTableId];
+        const table = coreState.tables.find(t => t.id === activeTableId);
+        if (table) {
+          table.status = 'Disponible';
+          table.waiter = '';
+        }
+      }
+
+      saveCoreState();
+
+      const fp = coreState.fiscalPrinter;
+      if (fp && fp.enabled && fp.mode === 'SpoolerHTTP' && fp.endpointUrl) {
+        try {
+          await fetch(fp.endpointUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'receipt', serial: fp.serialNumber, payMethod, total })
+          });
+        } catch {
+          // Silencioso para no bloquear la caja
+        }
+      }
+
+      clearTicket();
+      renderPOS();
+      toast(`Ticket facturado (${payMethod}): $${total.toFixed(2)}`, 'success');
+    }
+
+    function renderPOS() {
+      renderHeader();
+      renderTables();
+      renderProducts();
+      renderExtras();
+      renderTicket();
+    }
+
+    function tickClock() {
+      const el = document.getElementById('liveClock');
+      if (el) el.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === SHARED_KEY) {
+        coreState = loadCoreState();
+        renderPOS();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      coreState = loadCoreState();
+      tickClock();
+      setInterval(tickClock, 30000);
+      renderPOS();
+      showCajaInitialLogin();
+    });
+
+    function showCajaInitialLogin() {
+      const sel = document.getElementById('cajaLoginUserSelect');
+      if (sel) {
+        sel.innerHTML = (coreState.users || []).map(u =>
+          `<option value="${u.id}" ${u.id === coreState.currentUserId ? 'selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.role || 'Usuario')})</option>`
+        ).join('');
+      }
+      document.getElementById('cajaLoginOverlay')?.classList.remove('hidden');
+    }
+
+    async function handleCajaInitialLogin(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const userId = String(fd.get('userId') || '');
+      const enteredPin = String(fd.get('pin') || '').trim();
+      const target = (coreState.users || []).find(u => u.id === userId);
+      if (!target) return;
+
+      const storedHash = (window.__cloudUserPinHashes && window.__cloudUserPinHashes[target.id]) || '';
+      if (storedHash) {
+        const enteredHash = await sha256HexPOS(enteredPin);
+        if (enteredHash !== storedHash) {
+          toast('PIN incorrecto.', 'error');
+          return;
+        }
+      } else {
+        const fallbackCode = target.role === 'Administrador'
+          ? String(window.__cloudAdminSwitchCode || '1234').trim()
+          : '';
+        if (fallbackCode && enteredPin !== fallbackCode) {
+          toast('PIN incorrecto.', 'error');
+          return;
+        }
+        if (!fallbackCode && enteredPin.length < 4) {
+          toast('Este usuario aún no tiene PIN en la nube; ingresa al menos 4 caracteres.', 'error');
+          return;
+        }
+      }
+
+      coreState.currentUserId = target.id;
+      saveCoreState();
+      document.getElementById('cajaLoginOverlay')?.classList.add('hidden');
+      renderHeader();
+      toast(`Bienvenido, ${target.name}`, 'success');
+    }
+  </script>
+</body>
+</html>
