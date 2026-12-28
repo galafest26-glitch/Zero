@@ -718,58 +718,6 @@
     }
 
     function addToTicket(recetaId) {
-      saveCurrentOrder();
-      renderTicket();
-
-      const slipSections = [];
-      if (cocinaLines.length) {
-        slipSections.push({ title: 'COMANDA MARCHADA — COCINA', lines: cocinaLines });
-      }
-      if (barraLines.length) {
-        slipSections.push({ title: 'COMANDA MARCHADA — BARRA', lines: barraLines });
-      }
-
-      if (slipSections.length === 1) {
-        printSlipHtml(slipSections[0].title, slipSections[0].lines);
-      } else if (slipSections.length > 1) {
-        const user = coreState.users.find(u => u.id === coreState.currentUserId) || coreState.users[0] || { name: 'Caja' };
-        const tableLabel = activeTableId === 'DELIVERY' ? 'DELIVERY' : activeTableId === 'VENTA_RAPIDA' ? 'VENTA RAPIDA' : (activeTableId || 'MESA');
-        const area = document.getElementById('printSlipArea');
-        area.innerHTML = slipSections.map((sec, idx) => `
-          <div style="max-width:300px;margin:0 auto;${idx < slipSections.length - 1 ? 'page-break-after:always;margin-bottom:24px;' : ''}">
-            <div style="text-align:center;font-weight:bold;font-size:15px;">ZERO</div>
-            <div style="text-align:center;font-weight:bold;margin:4px 0;">${escapeHtml(sec.title)}</div>
-            <div>Fecha: ${new Date().toLocaleString()}</div>
-            <div>Mesa/Canal: ${escapeHtml(tableLabel)} · Cajero: ${escapeHtml(user.name)}</div>
-            <hr style="border-top:1px dashed #000;margin:8px 0;" />
-            ${sec.lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')}
-          </div>
-        `).join('');
-        area.classList.remove('hidden');
-        window.print?.();
-        setTimeout(() => area.classList.add('hidden'), 500);
-      }
-      toast(`Comanda marchada (${cocinaLines.length ? 'Cocina' : ''}${cocinaLines.length && barraLines.length ? ' y ' : ''}${barraLines.length ? 'Barra' : ''}).`, 'success');
-    }
-
-    function printPreCuenta() {
-      if (!ticket.length) {
-        toast('Agrega ítems para imprimir la pre-cuenta.', 'error');
-        return;
-      }
-      const activeExtras = coreState.extrasKeys.filter(ex => selectedExtraIds.includes(ex.id));
-      const subtotal = ticket.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0);
-      const extrasTotal = activeExtras.reduce((s, e) => s + Number(e.price || 0), 0);
-      const total = subtotal + extrasTotal;
-
-      const lines = ticket.map(i => `${i.qty}x ${i.name}  $${(Number(i.qty || 0) * Number(i.price || 0)).toFixed(2)}`);
-      for (const ex of activeExtras) {
-        lines.push(`+ Extra: ${ex.label}  $${Number(ex.price || 0).toFixed(2)}`);
-      }
-      printSlipHtml('PRE-CUENTA (NO FISCAL)', lines, `TOTAL: $${total.toFixed(2)}`);
-    }
-
-    function addToTicket(recetaId) {
       const receta = (coreState.recetas || []).find(r => r.id === recetaId);
       if (!receta) {
         toast('No se encontró la receta seleccionada.', 'error');
