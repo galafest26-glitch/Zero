@@ -77,6 +77,8 @@
     </div>
     <div class="flex items-center gap-2">
       <button type="button" onclick="openView('salones')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700">Mapa de Mesas</button>
+      <button type="button" onclick="openRateModal()" id="rateBadgeBtn" class="px-2.5 py-1 rounded-md bg-sky-950/70 hover:bg-sky-900/70 border border-sky-500/40 text-sky-200 font-medium">EUR</button>
+      <button type="button" onclick="exportSalesCsv()" class="px-2.5 py-1 rounded-md bg-teal-950/70 hover:bg-teal-900/70 border border-teal-500/40 text-teal-200 font-medium">CSV Ventas</button>
       <button type="button" onclick="openReceivablesDrawer()" class="px-2.5 py-1 rounded-md bg-orange-950/60 hover:bg-orange-900/60 border border-orange-500/40 text-orange-200">Cuentas x Cobrar</button>
       <button type="button" onclick="openCashClosingModal()" class="px-2.5 py-1 rounded-md bg-purple-900/60 hover:bg-purple-800/70 border border-purple-500/40 text-purple-100 font-semibold">Cierre de Caja / Z</button>
       <button type="button" onclick="syncFromCore()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700">Sincronizar</button>
@@ -90,9 +92,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-xl p-3">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-xs text-slate-400 font-semibold">Áreas:</span>
-          <button type="button" onclick="setArea('VIP')" data-area="VIP" class="area-btn px-3 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white">VIP</button>
-          <button type="button" onclick="setArea('Lobby')" data-area="Lobby" class="area-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">Lobby</button>
-          <button type="button" onclick="setArea('GENERAL')" data-area="GENERAL" class="area-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300">GENERAL</button>
+          <button type="button" onclick="setArea('GENERAL')" data-area="GENERAL" class="area-btn px-3 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white">GENERAL</button>
         </div>
         <button type="button" onclick="addTableToArea()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold">+ Mesa</button>
       </div>
@@ -185,10 +185,14 @@
       </div>
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-semibold uppercase tracking-wider text-amber-400">Teclas de Extras</h2>
-          <span class="text-xs text-slate-400">Toca para sumar al ticket</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Toca para sumar al ticket</span>
+            <button type="button" onclick="toggleExtrasEditor()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-amber-300 font-semibold">Configurar</button>
+          </div>
         </div>
+        <div id="extrasEditorPanel" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2"></div>
         <div id="extrasGrid" class="flex flex-wrap gap-2"></div>
       </div>
     </section>
@@ -244,7 +248,7 @@
     let coreState = null;
     let activeView = 'salones';
     let serviceMode = 'Salones';
-    let activeArea = 'VIP';
+    let activeArea = 'GENERAL';
     let activeTableId = null;
     let selectedClientId = '';
     let orderStatus = 'En Espera';
@@ -253,15 +257,10 @@
     let payMethod = 'Efectivo';
     let pendingTableIdForOpen = null;
     let pendingGuestsCount = 1;
+    let showExtrasEditor = false;
 
     function defaultTables() {
       return [
-        { id: 't-vip-1', area: 'VIP', name: 'VIP 1', seats: 2, status: 'Disponible', waiter: '' },
-        { id: 't-vip-2', area: 'VIP', name: 'VIP 2', seats: 4, status: 'Ocupada', waiter: 'Caja' },
-        { id: 't-vip-3', area: 'VIP', name: 'VIP 3', seats: 6, status: 'Disponible', waiter: '' },
-        { id: 't-vip-4', area: 'VIP', name: 'VIP 4', seats: 4, status: 'Cerrada', waiter: 'Admin' },
-        { id: 't-lobby-1', area: 'Lobby', name: 'L-01', seats: 4, status: 'Disponible', waiter: '' },
-        { id: 't-lobby-2', area: 'Lobby', name: 'L-02', seats: 2, status: 'Ocupada', waiter: 'Caja' },
         { id: 't-gen-1', area: 'GENERAL', name: 'M-01', seats: 4, status: 'Disponible', waiter: '' },
         { id: 't-gen-2', area: 'GENERAL', name: 'M-02', seats: 6, status: 'Disponible', waiter: '' }
       ];
@@ -279,7 +278,12 @@
           recetas: Array.isArray(base.recetas) ? base.recetas : [],
           extrasKeys: Array.isArray(base.extrasKeys) ? base.extrasKeys : [],
           salesLog: Array.isArray(base.salesLog) ? base.salesLog : [],
-          tables: Array.isArray(base.tables) && base.tables.length ? base.tables : defaultTables(),
+          tables: (() => {
+            const filtered = Array.isArray(base.tables)
+              ? base.tables.filter(t => t && t.area !== 'VIP' && t.area !== 'Lobby')
+              : [];
+            return filtered.length ? filtered : defaultTables();
+          })(),
           tableOrders: base.tableOrders && typeof base.tableOrders === 'object' ? base.tableOrders : {},
           tableGuests: base.tableGuests && typeof base.tableGuests === 'object' ? base.tableGuests : {},
           frequentClients: Array.isArray(base.frequentClients) ? base.frequentClients : [
@@ -288,6 +292,10 @@
           receivables: Array.isArray(base.receivables) ? base.receivables : [],
           kitchenVoidLogs: Array.isArray(base.kitchenVoidLogs) ? base.kitchenVoidLogs : [],
           zReports: Array.isArray(base.zReports) ? base.zReports : [],
+          blindReconciliations: Array.isArray(base.blindReconciliations) ? base.blindReconciliations : [],
+          exchangeRates: base.exchangeRates && typeof base.exchangeRates === 'object'
+            ? base.exchangeRates
+            : { usd: 0, eur: 0, updatedAt: '', source: 'manual' },
           fiscalPrinter: base.fiscalPrinter || { enabled: false, mode: 'SpoolerHTTP', endpointUrl: '', serialNumber: 'MP-FISCAL-001', taxRate: 16 }
         };
       } catch (err) {
@@ -330,7 +338,9 @@
           frequentClients: coreState.frequentClients,
           receivables: coreState.receivables,
           kitchenVoidLogs: coreState.kitchenVoidLogs,
-          zReports: coreState.zReports || []
+          zReports: coreState.zReports || [],
+          blindReconciliations: coreState.blindReconciliations || [],
+          exchangeRates: coreState.exchangeRates || { usd: 0, eur: 0, updatedAt: '', source: 'manual' }
         };
         localStorage.setItem(SHARED_KEY, JSON.stringify(merged));
       } catch (err) {
@@ -384,7 +394,12 @@
             <button type="button" onclick="closePosModal(); openView('pos');" class="bg-purple-700 hover:bg-purple-600 py-2 rounded-lg font-semibold text-white">Ir a Menús</button>
             <button type="button" onclick="closePosModal(); openReceivablesDrawer();" class="bg-orange-600 hover:bg-orange-500 py-2 rounded-lg font-semibold text-white">Cuentas x Cobrar</button>
             <button type="button" onclick="closePosModal(); openCashClosingModal();" class="bg-indigo-600 hover:bg-indigo-500 py-2 rounded-lg font-semibold text-white">Cierre de Caja / Z</button>
-            <button type="button" onclick="closePosModal(); syncFromCore();" class="col-span-2 bg-slate-700 hover:bg-slate-600 py-2 rounded-lg font-semibold text-white">Sincronizar</button>
+            <button type="button" onclick="closePosModal(); openSuppliesModal();" class="bg-emerald-700 hover:bg-emerald-600 py-2 rounded-lg font-semibold text-white">Insumos</button>
+            <button type="button" onclick="closePosModal(); openBlindReconciliationModal();" class="bg-amber-700 hover:bg-amber-600 py-2 rounded-lg font-semibold text-white">Conciliación ciega</button>
+            <button type="button" onclick="closePosModal(); openRecipesStockModal();" class="bg-cyan-700 hover:bg-cyan-600 py-2 rounded-lg font-semibold text-white">Recetas y Stock</button>
+            <button type="button" onclick="closePosModal(); openTechAccessLogGuard();" class="bg-rose-800 hover:bg-rose-700 py-2 rounded-lg font-semibold text-white">Log técnico</button>
+            <button type="button" onclick="closePosModal(); exportSalesCsv();" class="bg-teal-700 hover:bg-teal-600 py-2 rounded-lg font-semibold text-white">Exportar CSV</button>
+            <button type="button" onclick="closePosModal(); syncFromCore();" class="bg-slate-700 hover:bg-slate-600 py-2 rounded-lg font-semibold text-white">Sincronizar</button>
           </div>
         </div>
       `);
@@ -510,6 +525,7 @@
       const isTechMatch = entered === manualTechCode;
 
       if (isAdminMatch || isTechMatch) {
+        recordTechAccess(isTechMatch ? 'Técnico' : 'Administrador', 'Acceso a Sistema Principal');
         closePosModal();
         if (isEmbeddedCanvasPreview()) {
           openPosModal('Acceso concedido — Vista previa', `
@@ -832,8 +848,8 @@
     function addTableToArea() {
       const areaTables = (coreState.tables || []).filter(t => t.area === activeArea);
       const nextNum = areaTables.length + 1;
-      const prefix = activeArea === 'VIP' ? 'VIP ' : activeArea === 'Lobby' ? 'L-' : 'M-';
-      const defaultName = activeArea === 'VIP' ? `${prefix}${nextNum}` : `${prefix}${String(nextNum).padStart(2, '0')}`;
+      const prefix = 'M-';
+      const defaultName = `${prefix}${String(nextNum).padStart(2, '0')}`;
 
       openPosModal(`Agregar mesa en ${activeArea}`, `
         <form onsubmit="confirmAddTableToArea(event)" class="space-y-3">
@@ -954,6 +970,7 @@
           </button>
         `;
       }).join('');
+      renderExtrasEditor();
     }
 
     function renderProducts() {
@@ -1089,6 +1106,11 @@
       if (pantallaBtn) pantallaBtn.classList.toggle('hidden', !insideTable);
 
       document.getElementById('cajaMeta').textContent = `Operador: ${user.name} · xCobrar: ${coreState.receivables.length}`;
+      const rateBtn = document.getElementById('rateBadgeBtn');
+      if (rateBtn) {
+        const eur = Number(coreState.exchangeRates?.eur || 0);
+        rateBtn.textContent = eur > 0 ? `EUR ${eur.toFixed(2)}` : 'EUR';
+      }
       const sel = document.getElementById('cashierSelect');
       sel.innerHTML = coreState.users.map(u => `<option value="${u.id}" ${u.id === user.id ? 'selected' : ''}>${escapeHtml(u.name)}</option>`).join('');
 
@@ -1480,6 +1502,333 @@
       clearTicket();
       renderPOS();
       toast(`Ticket facturado (${payMethod}): $${total.toFixed(2)}`, 'success');
+    }
+
+
+    // --- Registro oculto de accesos visible solo para técnico ---
+    function recordTechAccess(role, action) {
+      coreState.techAccessLogs = Array.isArray(coreState.techAccessLogs) ? coreState.techAccessLogs : [];
+      const user = (coreState.users || []).find(u => u.id === coreState.currentUserId) || { name: 'Caja' };
+      coreState.techAccessLogs.unshift({
+        id: 'ta-' + Date.now(),
+        at: new Date().toISOString(),
+        user: user.name,
+        role,
+        action
+      });
+      if (coreState.techAccessLogs.length > 200) coreState.techAccessLogs = coreState.techAccessLogs.slice(0, 200);
+      saveCoreState();
+    }
+
+    function openTechAccessLogGuard() {
+      openPosModal('Registro Oculto de Accesos (Solo Técnico)', `
+        <form onsubmit="verifyTechLogAccess(event)" class="space-y-3">
+          <p class="text-slate-300">Ingresa el código técnico para consultar el historial oculto de accesos.</p>
+          <input name="techCode" type="password" required autofocus placeholder="Código técnico"
+            class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          <button type="submit" class="w-full bg-rose-700 hover:bg-rose-600 py-2.5 rounded-lg font-bold text-white">Ver registro</button>
+        </form>
+      `);
+    }
+
+    function verifyTechLogAccess(e) {
+      e.preventDefault();
+      const code = String(new FormData(e.target).get('techCode') || '').trim();
+      if (code !== 'pegasus') {
+        toast('Acceso denegado: código técnico incorrecto.', 'error');
+        return;
+      }
+      recordTechAccess('Técnico', 'Consulta de log oculto de accesos');
+      const logs = Array.isArray(coreState.techAccessLogs) ? coreState.techAccessLogs : [];
+      openPosModal('Log Técnico de Accesos', `
+        <div class="space-y-2">
+          ${logs.length ? logs.map(l => `
+            <div class="bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-semibold text-white">${escapeHtml(l.user)} <span class="text-rose-300">(${escapeHtml(l.role)})</span></div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(l.action)}</div>
+              </div>
+              <div class="text-[10px] text-slate-400">${new Date(l.at).toLocaleString()}</div>
+            </div>
+          `).join('') : '<p class="text-slate-500">Sin accesos técnicos registrados aún.</p>'}
+        </div>
+      `);
+    }
+
+    // --- Alta y control de insumos ---
+    function openSuppliesModal() {
+      const list = Array.isArray(coreState.insumos) ? coreState.insumos : [];
+      openPosModal('Alta y Control de Insumos', `
+        <div class="space-y-4">
+          <form onsubmit="addSupplyItem(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <input name="name" required placeholder="Nombre insumo" class="sm:col-span-2 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <input name="unit" required value="und" placeholder="Unidad" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <input name="stock" type="number" step="0.01" min="0" required value="0" placeholder="Stock" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <button type="submit" class="sm:col-span-4 bg-emerald-600 hover:bg-emerald-500 py-2 rounded-lg font-bold text-white">+ Agregar insumo</button>
+          </form>
+          <div class="space-y-1.5 max-h-64 overflow-y-auto">
+            ${list.length ? list.map(i => `
+              <div class="flex items-center justify-between bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                <div>
+                  <div class="font-semibold text-white">${escapeHtml(i.name)}</div>
+                  <div class="text-[11px] text-slate-400">Unidad: ${escapeHtml(i.unit || 'und')}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-emerald-300">${Number(i.stock || 0).toFixed(2)}</span>
+                  <button type="button" onclick="adjustSupplyStock('${i.id}', 1)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600">+</button>
+                  <button type="button" onclick="adjustSupplyStock('${i.id}', -1)" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600">-</button>
+                </div>
+              </div>
+            `).join('') : '<p class="text-slate-500">No hay insumos registrados.</p>'}
+          </div>
+        </div>
+      `);
+    }
+
+    function addSupplyItem(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = String(fd.get('name') || '').trim();
+      const unit = String(fd.get('unit') || 'und').trim() || 'und';
+      const stock = Math.max(0, Number(fd.get('stock')) || 0);
+      if (!name) return;
+      coreState.insumos = Array.isArray(coreState.insumos) ? coreState.insumos : [];
+      coreState.insumos.push({ id: 'ins-' + Date.now(), name, unit, stock });
+      saveCoreState();
+      renderProducts();
+      openSuppliesModal();
+      toast(`Insumo agregado: ${name}`, 'success');
+    }
+
+    function adjustSupplyStock(id, delta) {
+      const ins = (coreState.insumos || []).find(i => i.id === id);
+      if (!ins) return;
+      ins.stock = Math.max(0, Number((Number(ins.stock || 0) + delta).toFixed(2)));
+      saveCoreState();
+      renderProducts();
+      openSuppliesModal();
+    }
+
+    // --- Conciliación ciega (conteo vs. sistema y alertas) ---
+    function openBlindReconciliationModal() {
+      const list = Array.isArray(coreState.insumos) ? coreState.insumos : [];
+      if (!list.length) {
+        openPosModal('Conciliación Ciega', '<p class="text-slate-400">Agrega insumos primero para realizar una conciliación ciega.</p>');
+        return;
+      }
+      openPosModal('Conciliación Ciega (Conteo vs. Sistema)', `
+        <form onsubmit="submitBlindReconciliation(event)" class="space-y-3">
+          <p class="text-slate-300">Ingresa el conteo físico sin mostrar el stock del sistema. Al guardar se calcularán alertas de diferencia.</p>
+          <div class="space-y-2 max-h-64 overflow-y-auto">
+            ${list.map(i => `
+              <div class="flex items-center justify-between gap-2 bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-2">
+                <span class="font-medium text-white">${escapeHtml(i.name)} <span class="text-slate-400">(${escapeHtml(i.unit || 'und')})</span></span>
+                <input name="cnt_${i.id}" type="number" step="0.01" min="0" required placeholder="Conteo"
+                  class="w-28 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white text-right" />
+              </div>
+            `).join('')}
+          </div>
+          <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 py-2.5 rounded-lg font-bold text-white">Procesar conciliación</button>
+        </form>
+      `);
+    }
+
+    function submitBlindReconciliation(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const list = Array.isArray(coreState.insumos) ? coreState.insumos : [];
+      const alerts = [];
+      const rows = list.map(i => {
+        const counted = Number(fd.get('cnt_' + i.id) || 0);
+        const systemStock = Number(i.stock || 0);
+        const diff = Number((counted - systemStock).toFixed(2));
+        if (Math.abs(diff) > 0.009) alerts.push({ name: i.name, systemStock, counted, diff });
+        return { id: i.id, name: i.name, systemStock, counted, diff };
+      });
+      coreState.blindReconciliations = Array.isArray(coreState.blindReconciliations) ? coreState.blindReconciliations : [];
+      coreState.blindReconciliations.unshift({ id: 'rec-' + Date.now(), date: new Date().toISOString(), rows, alerts });
+      saveCoreState();
+
+      openPosModal('Resultado — Conciliación Ciega', `
+        <div class="space-y-3">
+          ${alerts.length
+            ? `<div class="bg-rose-950/60 border border-rose-500/50 rounded-xl p-3 text-rose-200 font-semibold">Alerta: ${alerts.length} insumo(s) con diferencia frente al sistema.</div>`
+            : `<div class="bg-emerald-950/60 border border-emerald-500/50 rounded-xl p-3 text-emerald-200 font-semibold">Sin alertas: conteo coincide con el sistema.</div>`}
+          <div class="space-y-1.5">
+            ${rows.map(r => `
+              <div class="flex items-center justify-between bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-1.5">
+                <span>${escapeHtml(r.name)}</span>
+                <span>Sis: ${r.systemStock.toFixed(2)} · Fis: ${r.counted.toFixed(2)} · <strong class="${Math.abs(r.diff) > 0.009 ? 'text-rose-400' : 'text-emerald-400'}">${r.diff >= 0 ? '+' : ''}${r.diff.toFixed(2)}</strong></span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+
+    // --- Recetas y sub-recetas (consulta y stock en caja) ---
+    function openRecipesStockModal() {
+      const recipes = Array.isArray(coreState.recetas) ? coreState.recetas : [];
+      const subs = Array.isArray(coreState.subRecipes) ? coreState.subRecipes : [];
+      openPosModal('Recetas y Sub-recetas (Stock en Caja)', `
+        <div class="space-y-4">
+          <div>
+            <div class="font-semibold text-emerald-400 mb-1.5">Recetas (${recipes.length})</div>
+            <div class="space-y-1.5">
+              ${recipes.length ? recipes.map(r => {
+                const avail = getRecipeStockAvailable(r);
+                return `<div class="flex justify-between bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                  <span class="font-medium text-white">${escapeHtml(r.name)}</span>
+                  <span class="text-emerald-300">$${Number(r.price || 0).toFixed(2)} · ${avail > 500 ? 'Disp.' : `${avail} porciones`}</span>
+                </div>`;
+              }).join('') : '<p class="text-slate-500">Sin recetas sincronizadas.</p>'}
+            </div>
+          </div>
+          <div>
+            <div class="font-semibold text-amber-400 mb-1.5">Sub-recetas (${subs.length})</div>
+            <div class="space-y-1.5">
+              ${subs.length ? subs.map(s => `<div class="flex justify-between bg-slate-800/70 border border-slate-700 rounded-lg px-3 py-2">
+                <span class="text-white">${escapeHtml(s.name)}</span>
+                <span class="text-amber-300">${Number(s.stock || 0).toFixed(2)} ${escapeHtml(s.unit || '')}</span>
+              </div>`).join('') : '<p class="text-slate-500">Sin sub-recetas sincronizadas.</p>'}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    // --- Editor de teclas de extras configurables ---
+    function toggleExtrasEditor() {
+      showExtrasEditor = !showExtrasEditor;
+      renderExtrasEditor();
+    }
+
+    function renderExtrasEditor() {
+      const panel = document.getElementById('extrasEditorPanel');
+      if (!panel) return;
+      panel.classList.toggle('hidden', !showExtrasEditor);
+      if (!showExtrasEditor) return;
+      const extras = Array.isArray(coreState.extrasKeys) ? coreState.extrasKeys : [];
+      panel.innerHTML = `
+        <form onsubmit="addExtraKey(event)" class="flex flex-wrap gap-2">
+          <input name="label" required placeholder="Nombre extra (ej. Queso)" class="flex-1 min-w-[140px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+          <input name="price" type="number" step="0.01" min="0" required placeholder="Precio" class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">+ Tecla</button>
+        </form>
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          ${extras.map(ex => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs">
+              ${escapeHtml(ex.label)} ($${Number(ex.price || 0).toFixed(2)})
+              <button type="button" onclick="deleteExtraKey('${ex.id}')" class="text-rose-400 hover:text-rose-300">✕</button>
+            </span>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function addExtraKey(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const label = String(fd.get('label') || '').trim();
+      const price = Math.max(0, Number(fd.get('price')) || 0);
+      if (!label) return;
+      coreState.extrasKeys = Array.isArray(coreState.extrasKeys) ? coreState.extrasKeys : [];
+      coreState.extrasKeys.push({ id: 'ex-' + Date.now(), label, price });
+      saveCoreState();
+      renderExtras();
+      renderExtrasEditor();
+      toast(`Extra agregado: ${label}`, 'success');
+    }
+
+    function deleteExtraKey(id) {
+      coreState.extrasKeys = (coreState.extrasKeys || []).filter(ex => ex.id !== id);
+      selectedExtraIds = selectedExtraIds.filter(x => x !== id);
+      saveCoreState();
+      renderExtras();
+      renderExtrasEditor();
+      renderTicket();
+    }
+
+    // --- Tasa del día USD / EUR con consulta automática y edición manual ---
+    function openRateModal() {
+      const rates = coreState.exchangeRates || { usd: 0, eur: 0, updatedAt: '' };
+      openPosModal('Tasa del Día (EUR)', `
+        <form onsubmit="saveManualRates(event)" class="space-y-3">
+          <div>
+            <label class="block text-slate-400 mb-1">EUR (Bs / ref)</label>
+            <input name="eur" type="number" step="0.01" min="0" value="${Number(rates.eur || 0)}" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div class="text-[11px] text-slate-400">Última actualización: ${rates.updatedAt ? new Date(rates.updatedAt).toLocaleString() : 'Sin registro'}</div>
+          <div class="flex gap-2">
+            <button type="button" onclick="fetchAutomaticRates()" class="flex-1 bg-sky-700 hover:bg-sky-600 py-2.5 rounded-lg font-bold text-white">Consultar auto</button>
+            <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg font-bold text-white">Guardar manual</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveManualRates(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      coreState.exchangeRates = {
+        eur: Math.max(0, Number(fd.get('eur')) || 0),
+        updatedAt: new Date().toISOString(),
+        source: 'manual'
+      };
+      saveCoreState();
+      renderHeader();
+      closePosModal();
+      toast('Tasa EUR guardada.', 'success');
+    }
+
+    async function fetchAutomaticRates() {
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
+        if (!res.ok) throw new Error('HTTP');
+        const data = await res.json();
+        const eurPerUsd = Number(data?.rates?.EUR || 0);
+        const currentEur = Number(coreState.exchangeRates?.eur || 0);
+        const nextEur = eurPerUsd > 0 ? Number((1 / eurPerUsd).toFixed(2)) : currentEur;
+        coreState.exchangeRates = {
+          eur: nextEur,
+          updatedAt: new Date().toISOString(),
+          source: 'auto'
+        };
+        saveCoreState();
+        renderHeader();
+        openRateModal();
+        toast('Tasas consultadas automáticamente.', 'success');
+      } catch {
+        toast('Sin conexión para consulta automática; usa edición manual.', 'error');
+      }
+    }
+
+    // --- Reporte de ventas (exportación CSV) ---
+    function exportSalesCsv() {
+      const sales = Array.isArray(coreState.salesLog) ? coreState.salesLog : [];
+      if (!sales.length) {
+        toast('No hay ventas registradas para exportar.', 'error');
+        return;
+      }
+      const headers = ['id', 'fecha', 'detalle', 'subtotal', 'total', 'metodo_pago', 'modo', 'mesa', 'cajero'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.join(',')];
+      for (const s of sales) {
+        lines.push([
+          s.id, s.date, s.recetaName, s.basePrice ?? s.total, s.total,
+          s.payMethod, s.mode, s.tableId, s.cashier
+        ].map(esc).join(','));
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `zero_ventas_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast('CSV de ventas descargado.', 'success');
     }
 
     function renderPOS() {
