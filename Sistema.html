@@ -80,7 +80,6 @@
     <section id="tab-mermas" class="tab-panel hidden space-y-4"></section>
     <section id="tab-facturas" class="tab-panel hidden space-y-4"></section>
     <section id="tab-recetas" class="tab-panel hidden space-y-4"></section>
-    <section id="tab-subrecetas" class="tab-panel hidden space-y-4"></section>
     <section id="tab-caja" class="tab-panel hidden space-y-4"></section>
     <section id="tab-reportes" class="tab-panel hidden space-y-4"></section>
     <section id="tab-fiscal" class="tab-panel hidden space-y-4"></section>
@@ -137,8 +136,8 @@
      * Catálogo de permisos por rol.
      */
     const ROLE_PERMISSIONS = {
-      Administrador: ['dashboard', 'insumos', 'inventario', 'conciliacion', 'mermas', 'facturas', 'recetas', 'subrecetas', 'caja', 'reportes', 'fiscal', 'calendario', 'usuarios'],
-      Gerente: ['dashboard', 'insumos', 'inventario', 'conciliacion', 'mermas', 'facturas', 'recetas', 'subrecetas', 'caja', 'reportes', 'fiscal'],
+      Administrador: ['dashboard', 'insumos', 'inventario', 'conciliacion', 'mermas', 'facturas', 'recetas', 'caja', 'reportes', 'fiscal', 'calendario', 'usuarios'],
+      Gerente: ['dashboard', 'insumos', 'inventario', 'conciliacion', 'mermas', 'facturas', 'recetas', 'caja', 'reportes', 'fiscal'],
       'Jefe de compra': ['insumos', 'inventario', 'facturas'],
       'Personal de ventas': ['dashboard', 'caja', 'reportes']
     };
@@ -151,7 +150,6 @@
       { id: 'mermas', label: 'Mermas' },
       { id: 'facturas', label: 'Facturas' },
       { id: 'recetas', label: 'Recetas' },
-      { id: 'subrecetas', label: 'Sub-recetas' },
       { id: 'caja', label: 'Caja (Botones)' },
       { id: 'reportes', label: 'Reporte Ventas / Z' },
       { id: 'fiscal', label: 'Impresora Fiscal' },
@@ -476,7 +474,6 @@
       renderMermas();
       renderFacturas();
       renderRecetas();
-      renderSubRecetas();
       renderCajaButtons();
       renderReportes();
       renderFiscalPrinter();
@@ -490,7 +487,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-semibold">Recetas e Ítems</h2>
-            <p class="text-xs text-slate-400">Define aquí cómo se ensamblan los platos (insumos, sub-recetas, cantidades y notas de armado). La asignación de botones se gestiona exclusivamente en <strong>Caja (Botones)</strong>.</p>
+            <p class="text-xs text-slate-400">Crea aquí los platos y recetas con su costo y descuento de insumos. Para crear botones en el POS usa la sección <strong>Caja (Botones)</strong>.</p>
           </div>
           <button type="button" onclick="openRecetaModal()" class="bg-emerald-600 hover:bg-emerald-500 text-xs font-medium px-3 py-2 rounded-lg">+ Nueva receta</button>
         </div>
@@ -503,26 +500,9 @@
                   <span class="font-semibold">${escapeHtml(r.name)}</span>
                   <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-sky-300">${escapeHtml(r.station || 'COCINA')}</span>
                 </div>
-                <div class="text-xs text-slate-400">PVP base: $${Number(r.price).toFixed(2)} · Costo est.: $${calcRecetaCost(r).toFixed(2)} · Ventas mes: ${r.salesMonth || 0}</div>
-                <div class="mt-2 text-[11px] text-slate-300 space-y-1">
-                  ${(r.items || []).map(it => {
-                    const ins = state.insumos.find(i => i.id === it.insumoId);
-                    return `<div>• Insumo: <strong>${escapeHtml(ins ? ins.name : it.insumoId)}</strong> — ${Number(it.qty || 0)} ${escapeHtml(ins ? ins.unit : '')}</div>`;
-                  }).join('')}
-                  ${(r.subItems || []).map(si => {
-                    const sub = (state.subRecipes || []).find(s => s.id === si.subRecipeId);
-                    const subIngs = (sub?.items || []).map(it => {
-                      const ins = state.insumos.find(i => i.id === it.insumoId);
-                      const totalIng = Number(it.qty || 0) * Number(si.qty || 0);
-                      return `${escapeHtml(ins ? ins.name : it.insumoId)} (${totalIng.toFixed(2)} ${escapeHtml(ins ? ins.unit : '')})`;
-                    });
-                    return `<div>• Sub-receta: <strong>${escapeHtml(sub ? sub.name : si.subRecipeId)}</strong> — ${Number(si.qty || 0)} ${escapeHtml(sub ? sub.unit : '')}${subIngs.length ? ` <span class="text-slate-400">→ ${subIngs.join(', ')}</span>` : ''}</div>`;
-                  }).join('')}
-                  ${r.assemblyNote ? `<div class="text-amber-300/90 italic">Ensamblaje: ${escapeHtml(r.assemblyNote)}</div>` : ''}
-                </div>
+                <div class="text-xs text-slate-400">PVP base: $${Number(r.price).toFixed(2)} · Ventas mes: ${r.salesMonth || 0}</div>
               </div>
               <div class="flex flex-col gap-1.5">
-                <button type="button" onclick="openRecetaModal('${r.id}')" class="bg-sky-700 hover:bg-sky-600 text-xs font-medium px-3 py-2 rounded-lg">Ensamblaje</button>
                 <button type="button" onclick="sellReceta('${r.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-xs font-medium px-3 py-2 rounded-lg">Cobrar</button>
                 <button type="button" onclick="deleteReceta('${r.id}')" class="bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-xs px-3 py-1 rounded-lg">Eliminar</button>
               </div>
@@ -530,150 +510,6 @@
           `).join('')}
         </div>
       `;
-    }
-
-        // --- SUB-RECETAS (BASES, SALSAS Y PREPARACIONES) ---
-    function calcSubRecetaCost(sr) {
-      let cost = 0;
-      for (const it of (sr.items || [])) {
-        const ins = state.insumos.find(i => i.id === it.insumoId);
-        if (ins) cost += Number(it.qty || 0) * Number(ins.costPerUnit || ins.cost || 0);
-      }
-      return cost;
-    }
-
-    function renderSubRecetas() {
-      const container = document.getElementById('tab-subrecetas');
-      if (!container) return;
-      const list = Array.isArray(state.subRecipes) ? state.subRecipes : [];
-
-      container.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-semibold">Sub-recetas</h2>
-            <p class="text-xs text-slate-400">Crea y administra bases, salsas, mezclas o porciones preparadas que luego se usan en el ensamblaje de platos o como extras.</p>
-          </div>
-          <button type="button" onclick="openSubRecetaModal()" class="bg-amber-600 hover:bg-amber-500 text-xs font-medium px-3 py-2 rounded-lg">+ Nueva sub-receta</button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          ${list.length ? list.map(sr => {
-            const unitCost = Number(sr.costPerUnit || sr.cost || calcSubRecetaCost(sr) || 0);
-            return `
-              <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3">
-                <div class="space-y-1">
-                  <div class="flex items-center gap-2">
-                    <span class="font-semibold text-white">${escapeHtml(sr.name)}</span>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-300">${escapeHtml(sr.unit || 'porc')}</span>
-                  </div>
-                  <div class="text-xs text-slate-400">Stock: <strong class="text-emerald-400">${Number(sr.stock || 0).toFixed(2)} ${escapeHtml(sr.unit || 'porc')}</strong> · Costo est.: $${unitCost.toFixed(4)}</div>
-                  ${(sr.items && sr.items.length) ? `
-                    <div class="mt-2 text-[11px] text-slate-300 space-y-0.5">
-                      ${sr.items.map(it => {
-                        const ins = state.insumos.find(i => i.id === it.insumoId);
-                        return `<div>• ${escapeHtml(ins ? ins.name : it.insumoId)}: ${Number(it.qty || 0)} ${escapeHtml(ins ? ins.unit : '')}</div>`;
-                      }).join('')}
-                    </div>
-                  ` : ''}
-                  ${sr.prepNote ? `<div class="text-[11px] text-amber-300/90 italic">Prep: ${escapeHtml(sr.prepNote)}</div>` : ''}
-                </div>
-                <div class="flex flex-col gap-1.5">
-                  <button type="button" onclick="openSubRecetaModal('${sr.id}')" class="bg-sky-700 hover:bg-sky-600 text-xs font-medium px-3 py-1.5 rounded-lg">Editar</button>
-                  <button type="button" onclick="adjustSubRecetaStock('${sr.id}', 5)" class="bg-emerald-700 hover:bg-emerald-600 text-xs font-medium px-3 py-1.5 rounded-lg">+5 stock</button>
-                  <button type="button" onclick="deleteSubReceta('${sr.id}')" class="bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 text-xs px-3 py-1 rounded-lg">Eliminar</button>
-                </div>
-              </div>
-            `;
-          }).join('') : '<p class="text-xs text-slate-500 col-span-full">No hay sub-recetas creadas aún.</p>'}
-        </div>
-      `;
-    }
-
-    function openSubRecetaModal(subId = null) {
-      const existing = subId ? (state.subRecipes || []).find(s => s.id === subId) : null;
-      const it1 = (existing?.items && existing.items[0]) || { insumoId: '', qty: 0 };
-      const it2 = (existing?.items && existing.items[1]) || { insumoId: '', qty: 0 };
-
-      openModal(existing ? `Editar sub-receta: ${existing.name}` : 'Nueva sub-receta', `
-        <form onsubmit="saveSubReceta(event)" class="space-y-3 text-xs">
-          <input type="hidden" name="subId" value="${escapeHtml(existing ? existing.id : '')}" />
-          <input name="name" required value="${escapeHtml(existing ? existing.name : '')}" placeholder="Nombre (ej. Salsa Especial, Base de Pan)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-          <div class="grid grid-cols-3 gap-2">
-            <input name="unit" required value="${escapeHtml(existing?.unit || 'porc')}" placeholder="Unidad (porc, g, ml)" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input name="stock" type="number" step="0.01" min="0" required value="${Number(existing?.stock || 0)}" placeholder="Stock" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <input name="costPerUnit" type="number" step="0.0001" min="0" value="${Number(existing?.costPerUnit || existing?.cost || 0)}" placeholder="Costo/u" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-          </div>
-          <div class="border border-slate-800 rounded-xl p-3 space-y-2 bg-slate-950/60">
-            <div class="font-semibold text-amber-400">Insumos base de la sub-receta</div>
-            <div class="grid grid-cols-3 gap-2">
-              <select name="insumoId1" class="col-span-2 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
-                <option value="">Insumo 1...</option>
-                ${state.insumos.map(i => `<option value="${i.id}" ${it1.insumoId === i.id ? 'selected' : ''}>${escapeHtml(i.name)} (${escapeHtml(i.unit)})</option>`).join('')}
-              </select>
-              <input name="qty1" type="number" step="0.01" min="0" value="${Number(it1.qty || 0)}" placeholder="Cant." class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <select name="insumoId2" class="col-span-2 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
-                <option value="">Insumo 2...</option>
-                ${state.insumos.map(i => `<option value="${i.id}" ${it2.insumoId === i.id ? 'selected' : ''}>${escapeHtml(i.name)} (${escapeHtml(i.unit)})</option>`).join('')}
-              </select>
-              <input name="qty2" type="number" step="0.01" min="0" value="${Number(it2.qty || 0)}" placeholder="Cant." class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
-            </div>
-          </div>
-          <textarea name="prepNote" rows="2" placeholder="Notas de preparación o rendimiento..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white">${escapeHtml(existing?.prepNote || '')}</textarea>
-          <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 py-2.5 rounded-lg font-bold text-white">Guardar sub-receta</button>
-        </form>
-      `);
-    }
-
-    function saveSubReceta(e) {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const subId = String(fd.get('subId') || '').trim();
-      const items = [];
-      const i1 = String(fd.get('insumoId1') || '');
-      const q1 = Number(fd.get('qty1')) || 0;
-      if (i1 && q1 > 0) items.push({ insumoId: i1, qty: q1 });
-      const i2 = String(fd.get('insumoId2') || '');
-      const q2 = Number(fd.get('qty2')) || 0;
-      if (i2 && q2 > 0) items.push({ insumoId: i2, qty: q2 });
-
-      state.subRecipes = Array.isArray(state.subRecipes) ? state.subRecipes : [];
-      const payload = {
-        name: String(fd.get('name') || '').trim(),
-        unit: String(fd.get('unit') || 'porc').trim() || 'porc',
-        stock: Math.max(0, Number(fd.get('stock')) || 0),
-        costPerUnit: Math.max(0, Number(fd.get('costPerUnit')) || 0),
-        items,
-        prepNote: String(fd.get('prepNote') || '').trim()
-      };
-
-      if (subId) {
-        const idx = state.subRecipes.findIndex(s => s.id === subId);
-        if (idx !== -1) state.subRecipes[idx] = { ...state.subRecipes[idx], ...payload };
-      } else {
-        state.subRecipes.push({ id: 'sr-' + Date.now(), ...payload });
-      }
-      saveState();
-      closeModal();
-      renderSubRecetas();
-      showToast('Sub-receta guardada.', 'success');
-    }
-
-    function adjustSubRecetaStock(subId, delta) {
-      const sr = (state.subRecipes || []).find(s => s.id === subId);
-      if (!sr) return;
-      sr.stock = Math.max(0, Number((Number(sr.stock || 0) + delta).toFixed(2)));
-      saveState();
-      renderSubRecetas();
-      showToast(`Stock de ${sr.name} actualizado.`, 'info');
-    }
-
-    function deleteSubReceta(subId) {
-      state.subRecipes = (state.subRecipes || []).filter(s => s.id !== subId);
-      saveState();
-      renderSubRecetas();
-      showToast('Sub-receta eliminada.', 'info');
     }
 
     // --- CAJA (SOLO BOTONES PARA VENDER ÍTEMS EXISTENTES) ---
@@ -784,66 +620,21 @@
       closeModal();
     }
 
-    function calcRecetaCost(r) {
-      let cost = 0;
-      for (const it of (r.items || [])) {
-        const ins = state.insumos.find(i => i.id === it.insumoId);
-        if (ins) cost += Number(it.qty || 0) * Number(ins.costPerUnit || ins.cost || 0);
-      }
-      for (const si of (r.subItems || [])) {
-        const sub = (state.subRecipes || []).find(s => s.id === si.subRecipeId);
-        if (sub) cost += Number(si.qty || 0) * Number(sub.costPerUnit || sub.cost || 0);
-      }
-      return cost;
-    }
-
-    function openRecetaModal(recetaId = null) {
-      const existing = recetaId ? state.recetas.find(r => r.id === recetaId) : null;
-      const firstItem = (existing?.items && existing.items[0]) || { insumoId: '', qty: 0 };
-      const secondItem = (existing?.items && existing.items[1]) || { insumoId: '', qty: 0 };
-      const firstSub = (existing?.subItems && existing.subItems[0]) || { subRecipeId: '', qty: 0 };
-      const subs = state.subRecipes || [];
-
-      openModal(existing ? `Ensamblaje: ${existing.name}` : 'Nueva receta (ensamblaje de plato)', `
-        <form onsubmit="saveReceta(event)" class="space-y-3 text-xs">
-          <input type="hidden" name="recetaId" value="${escapeHtml(existing ? existing.id : '')}" />
-          <input name="name" required value="${escapeHtml(existing ? existing.name : '')}" placeholder="Nombre del plato o receta" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-          <div class="grid grid-cols-2 gap-2">
-            <input name="price" type="number" step="0.01" min="0" required value="${existing ? Number(existing.price || 0) : ''}" placeholder="Precio de venta (PVP)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-            <select name="station" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white">
-              <option value="COCINA" ${existing?.station === 'COCINA' || !existing ? 'selected' : ''}>Estación: Cocina</option>
-              <option value="BARRA" ${existing?.station === 'BARRA' ? 'selected' : ''}>Estación: Barra</option>
-            </select>
-          </div>
-          <div class="border border-slate-800 rounded-xl p-3 space-y-2 bg-slate-950/60">
-            <div class="font-semibold text-emerald-400">Componentes de ensamblaje (Insumos)</div>
-            <div class="grid grid-cols-3 gap-2">
-              <select name="insumoId1" class="col-span-2 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
-                <option value="">Insumo principal...</option>
-                ${state.insumos.map(i => `<option value="${i.id}" ${firstItem.insumoId === i.id ? 'selected' : ''}>${escapeHtml(i.name)} (${escapeHtml(i.unit)})</option>`).join('')}
-              </select>
-              <input name="qty1" type="number" step="0.01" min="0" value="${Number(firstItem.qty || 0)}" placeholder="Cant." class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <select name="insumoId2" class="col-span-2 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
-                <option value="">Insumo secundario...</option>
-                ${state.insumos.map(i => `<option value="${i.id}" ${secondItem.insumoId === i.id ? 'selected' : ''}>${escapeHtml(i.name)} (${escapeHtml(i.unit)})</option>`).join('')}
-              </select>
-              <input name="qty2" type="number" step="0.01" min="0" value="${Number(secondItem.qty || 0)}" placeholder="Cant." class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
-            </div>
-          </div>
-          <div class="border border-slate-800 rounded-xl p-3 space-y-2 bg-slate-950/60">
-            <div class="font-semibold text-amber-400">Sub-receta / Base (opcional)</div>
-            <div class="grid grid-cols-3 gap-2">
-              <select name="subRecipeId" class="col-span-2 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
-                <option value="">Sin sub-receta...</option>
-                ${subs.map(s => `<option value="${s.id}" ${firstSub.subRecipeId === s.id ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.unit || 'und')})</option>`).join('')}
-              </select>
-              <input name="subQty" type="number" step="0.01" min="0" value="${Number(firstSub.qty || 0)}" placeholder="Cant." class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
-            </div>
-          </div>
-          <textarea name="assemblyNote" rows="2" placeholder="Orden de armado / emplatado (ej. Base de pan, proteína, salsa, cierre)..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white">${escapeHtml(existing?.assemblyNote || '')}</textarea>
-          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg font-bold text-white">Guardar ensamblaje</button>
+    function openRecetaModal() {
+      openModal('Nueva receta / ítem', `
+        <form onsubmit="saveReceta(event)" class="space-y-3">
+          <input name="name" required placeholder="Nombre del plato o producto" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          <input name="price" type="number" step="0.01" min="0" required placeholder="Precio de venta (PVP)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          <select name="station" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">
+            <option value="COCINA">Estación: Cocina</option>
+            <option value="BARRA">Estación: Barra</option>
+          </select>
+          <select name="insumoId" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2">
+            <option value="">Sin descuento automático de insumo</option>
+            ${state.insumos.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${i.unit})</option>`).join('')}
+          </select>
+          <input name="qty" type="number" step="0.01" min="0" value="0" placeholder="Cantidad de insumo por porción" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2 rounded-lg font-medium">Guardar receta</button>
         </form>
       `);
     }
@@ -851,48 +642,22 @@
     function saveReceta(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const recetaId = String(fd.get('recetaId') || '').trim();
-      const items = [];
-      const i1 = String(fd.get('insumoId1') || '');
-      const q1 = Number(fd.get('qty1')) || 0;
-      if (i1 && q1 > 0) items.push({ insumoId: i1, qty: q1 });
-      const i2 = String(fd.get('insumoId2') || '');
-      const q2 = Number(fd.get('qty2')) || 0;
-      if (i2 && q2 > 0) items.push({ insumoId: i2, qty: q2 });
-
-      const subItems = [];
-      const subId = String(fd.get('subRecipeId') || '');
-      const subQty = Number(fd.get('subQty')) || 0;
-      if (subId && subQty > 0) subItems.push({ subRecipeId: subId, qty: subQty });
-
-      const assemblyNote = String(fd.get('assemblyNote') || '').trim();
-      const payload = {
+      const insumoId = String(fd.get('insumoId') || '');
+      const qty = Number(fd.get('qty')) || 0;
+      state.recetas.push({
+        id: 'r-' + Date.now(),
         name: String(fd.get('name') || '').trim(),
         price: Number(fd.get('price')) || 0,
         station: String(fd.get('station') || 'COCINA'),
-        items,
-        subItems,
-        assemblyNote
-      };
-
-      if (recetaId) {
-        const idx = state.recetas.findIndex(r => r.id === recetaId);
-        if (idx !== -1) {
-          state.recetas[idx] = { ...state.recetas[idx], ...payload };
-        }
-      } else {
-        state.recetas.push({
-          id: 'r-' + Date.now(),
-          ...payload,
-          showInCashier: false,
-          salesMonth: 0
-        });
-      }
+        showInCashier: false,
+        salesMonth: 0,
+        items: insumoId && qty > 0 ? [{ insumoId, qty }] : []
+      });
       saveState();
       closeModal();
       renderRecetas();
       renderCajaButtons();
-      showToast('Ensamblaje guardado. Asigna el botón cuando quieras en Caja (Botones).', 'success');
+      showToast('Receta creada. Actívala en Caja (Botones) para venderla.', 'success');
     }
 
     function toggleRecetaInCashier(recetaId, enabled) {
@@ -923,14 +688,8 @@
 
     // --- DASHBOARD, INSUMOS, INVENTARIO, CONCILIACIÓN, MERMAS, FACTURAS ---
     function renderDashboard() {
-      const totalVentas = state.salesLog.filter(s => s.status !== 'VOIDED').reduce((acc, s) => acc + Number(s.total || 0), 0);
+      const totalVentas = state.salesLog.reduce((acc, s) => acc + Number(s.total || 0), 0);
       const lowStockCount = state.insumos.filter(i => Number(i.stock) <= 500).length;
-      const avgs = typeof getWasteCategoryAverages === 'function'
-        ? getWasteCategoryAverages(state.mermas)
-        : { FRUTAS_VERDURAS: { avg: null, count: 0 }, PROTEINAS: { avg: null, count: 0 } };
-      const fvAvgText = avgs.FRUTAS_VERDURAS.avg !== null ? `${avgs.FRUTAS_VERDURAS.avg.toFixed(2)}%` : 'Sin datos';
-      const prAvgText = avgs.PROTEINAS.avg !== null ? `${avgs.PROTEINAS.avg.toFixed(2)}%` : 'Sin datos';
-
       document.getElementById('tab-dashboard').innerHTML = `
         <h2 class="text-lg font-semibold">Resumen Operativo</h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -945,18 +704,6 @@
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
             <div class="text-xs text-slate-400">Stock bajo (≤ 500)</div>
             <div class="text-2xl font-bold text-amber-400 mt-1">${lowStockCount}</div>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400">% promedio desperdicio · Frutas y Verduras</div>
-            <div class="text-xl font-bold text-emerald-400 mt-1">${fvAvgText}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${avgs.FRUTAS_VERDURAS.count} registro(s)</div>
-          </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400">% promedio desperdicio · Proteínas</div>
-            <div class="text-xl font-bold text-amber-400 mt-1">${prAvgText}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${avgs.PROTEINAS.count} registro(s)</div>
           </div>
         </div>
       `;
@@ -993,10 +740,6 @@
           </select>
           <input name="stock" type="number" step="0.01" value="0" required placeholder="Stock inicial" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
           <input name="costPerUnit" type="number" step="0.0001" value="0.01" required placeholder="Costo por unidad" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2" />
-          <div class="grid grid-cols-2 gap-2">
-            <input name="grossWeight" type="number" step="0.01" min="0" placeholder="Peso bruto / total (opcional)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-            <input name="drainedWeight" type="number" step="0.01" min="0" placeholder="Peso neto / escurrido (opcional)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-          </div>
           <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2 rounded-lg font-medium">Guardar insumo</button>
         </form>
       `);
@@ -1005,21 +748,17 @@
     function saveInsumo(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const grossWeight = Number(fd.get('grossWeight')) || 0;
-      const drainedWeight = Number(fd.get('drainedWeight')) || 0;
       state.insumos.push({
         id: 'i-' + Date.now(),
         name: String(fd.get('name') || '').trim(),
         unit: String(fd.get('unit') || 'g'),
         stock: Number(fd.get('stock')) || 0,
-        costPerUnit: Number(fd.get('costPerUnit')) || 0,
-        grossWeight: grossWeight > 0 ? grossWeight : undefined,
-        drainedWeight: drainedWeight > 0 ? drainedWeight : undefined
+        costPerUnit: Number(fd.get('costPerUnit')) || 0
       });
       saveState();
       closeModal();
-      renderCajaButtons();
-      showToast('Insumo guardado correctamente.', 'success');
+      renderAll();
+      showToast('Insumo guardado.', 'success');
     }
 
     function deleteExtraKey(extraId) {
@@ -1085,164 +824,12 @@
       renderConciliacion();
     }
 
-    function calcWasteMetrics(gross, net, pricePerKg = 0) {
-      const g = Math.max(0, Number(gross) || 0);
-      const n = Math.max(0, Number(net) || 0);
-      if (g <= 0) return { wasteQty: 0, wastePct: 0, yieldPct: 0, costLoss: 0 };
-      const wasteQty = Math.max(0, g - n);
-      const wastePct = (wasteQty / g) * 100;
-      const yieldPct = Math.max(0, 100 - wastePct);
-      const costLoss = wasteQty * (Number(pricePerKg) || 0);
-      return { wasteQty, wastePct, yieldPct, costLoss };
-    }
-
-    function getWasteCategoryAverages(mermasList) {
-      const buckets = {
-        FRUTAS_VERDURAS: { sum: 0, count: 0 },
-        PROTEINAS: { sum: 0, count: 0 }
-      };
-      for (const m of (mermasList || [])) {
-        const cat = m.category;
-        if (!buckets[cat]) continue;
-        let pct = Number(m.wastePct);
-        if (!Number.isFinite(pct) || pct <= 0) {
-          const g = Number(m.grossQty || 0);
-          const n = Number(m.netQty || 0);
-          if (g > 0 && n >= 0 && g >= n) {
-            pct = ((g - n) / g) * 100;
-          } else {
-            continue;
-          }
-        }
-        buckets[cat].sum += pct;
-        buckets[cat].count += 1;
-      }
-      return {
-        FRUTAS_VERDURAS: {
-          avg: buckets.FRUTAS_VERDURAS.count ? buckets.FRUTAS_VERDURAS.sum / buckets.FRUTAS_VERDURAS.count : null,
-          count: buckets.FRUTAS_VERDURAS.count
-        },
-        PROTEINAS: {
-          avg: buckets.PROTEINAS.count ? buckets.PROTEINAS.sum / buckets.PROTEINAS.count : null,
-          count: buckets.PROTEINAS.count
-        }
-      };
-    }
-
-    function computeWasteCalcUI() {
-      const cat = document.getElementById('wasteCategory')?.value || 'FRUTAS_VERDURAS';
-      const gross = Number(document.getElementById('wasteGrossQty')?.value || 0);
-      const net = Number(document.getElementById('wasteNetQty')?.value || 0);
-      const price = Number(document.getElementById('wastePricePerUnit')?.value || 0);
-      const m = calcWasteMetrics(gross, net, price);
-      const out = document.getElementById('wasteCalcResult');
-      if (!out) return;
-      const label = cat === 'PROTEINAS' ? 'Proteínas' : 'Frutas y Verduras';
-      out.innerHTML = `
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-            <div class="text-slate-400">% Desperdicio (${label})</div>
-            <div class="text-lg font-bold text-rose-400">${m.wastePct.toFixed(2)}%</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-            <div class="text-slate-400">% Rendimiento neto</div>
-            <div class="text-lg font-bold text-emerald-400">${m.yieldPct.toFixed(2)}%</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-            <div class="text-slate-400">Merma / Desecho</div>
-            <div class="text-lg font-bold text-amber-300">${m.wasteQty.toFixed(2)}</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-            <div class="text-slate-400">Costo perdido est.</div>
-            <div class="text-lg font-bold text-sky-300">$${m.costLoss.toFixed(2)}</div>
-          </div>
-        </div>
-      `;
-    }
-
-    function applyWasteCalcToInsumo() {
-      const insumoId = document.getElementById('wasteInsumoSelect')?.value || '';
-      const cat = document.getElementById('wasteCategory')?.value || 'FRUTAS_VERDURAS';
-      const gross = Number(document.getElementById('wasteGrossQty')?.value || 0);
-      const net = Number(document.getElementById('wasteNetQty')?.value || 0);
-      const m = calcWasteMetrics(gross, net);
-      if (!insumoId || m.wasteQty <= 0) {
-        showToast('Selecciona un insumo y asegúrate de que el peso bruto sea mayor al neto.', 'error');
-        return;
-      }
-      const ins = state.insumos.find(i => i.id === insumoId);
-      if (!ins) return;
-      ins.stock = Number((Number(ins.stock || 0) - m.wasteQty).toFixed(2));
-      state.mermas = Array.isArray(state.mermas) ? state.mermas : [];
-      state.mermas.unshift({
-        id: 'm-' + Date.now(),
-        insumoId: ins.id,
-        insumoName: ins.name,
-        unit: ins.unit,
-        qty: Number(m.wasteQty.toFixed(2)),
-        grossQty: gross,
-        netQty: net,
-        wastePct: Number(m.wastePct.toFixed(2)),
-        category: cat,
-        reason: `Limpieza/merma (${cat === 'PROTEINAS' ? 'Proteínas' : 'Frutas y Verduras'}): ${m.wastePct.toFixed(1)}%`,
-        date: new Date().toISOString()
-      });
-      saveState();
-      renderAll();
-      showToast(`Merma de ${m.wastePct.toFixed(1)}% registrada en ${ins.name}.`, 'success');
-    }
-
     function renderMermas() {
-      state.mermas = Array.isArray(state.mermas) ? state.mermas : [];
-      const avgs = getWasteCategoryAverages(state.mermas);
-      const fvAvgText = avgs.FRUTAS_VERDURAS.avg !== null ? `${avgs.FRUTAS_VERDURAS.avg.toFixed(2)}%` : 'Sin datos';
-      const prAvgText = avgs.PROTEINAS.avg !== null ? `${avgs.PROTEINAS.avg.toFixed(2)}%` : 'Sin datos';
-
       document.getElementById('tab-mermas').innerHTML = `
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold">Mermas y Calculadora de % de Desperdicio</h2>
+          <h2 class="text-lg font-semibold">Mermas</h2>
           <button type="button" onclick="openMermaModal()" class="bg-rose-600 hover:bg-rose-500 text-xs font-medium px-3 py-2 rounded-lg">+ Registrar merma</button>
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400">% promedio de desperdicio · Frutas y Verduras</div>
-            <div class="text-2xl font-bold text-emerald-400 mt-1">${fvAvgText}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${avgs.FRUTAS_VERDURAS.count} registro(s)</div>
-          </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400">% promedio de desperdicio · Proteínas</div>
-            <div class="text-2xl font-bold text-amber-400 mt-1">${prAvgText}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${avgs.PROTEINAS.count} registro(s)</div>
-          </div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-semibold text-amber-400">Calculadora de % de desperdicio</h3>
-              <p class="text-xs text-slate-400">Calcula merma y rendimiento para <strong>Frutas y Verduras</strong> o <strong>Proteínas</strong> (peso bruto vs. peso limpio).</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
-            <select id="wasteCategory" onchange="computeWasteCalcUI()" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
-              <option value="FRUTAS_VERDURAS">Frutas y Verduras</option>
-              <option value="PROTEINAS">Proteínas</option>
-            </select>
-            <input id="wasteGrossQty" type="number" step="0.01" min="0" value="1000" oninput="computeWasteCalcUI()" placeholder="Peso bruto (g/kg)" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
-            <input id="wasteNetQty" type="number" step="0.01" min="0" value="780" oninput="computeWasteCalcUI()" placeholder="Peso limpio (g/kg)" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
-            <input id="wastePricePerUnit" type="number" step="0.0001" min="0" value="0.012" oninput="computeWasteCalcUI()" placeholder="Costo por unidad" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white" />
-            <select id="wasteInsumoSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
-              <option value="">Vincular insumo...</option>
-              ${state.insumos.map(i => `<option value="${i.id}">${escapeHtml(i.name)} (${escapeHtml(i.unit)})</option>`).join('')}
-            </select>
-          </div>
-          <div id="wasteCalcResult"></div>
-          <div class="flex justify-end">
-            <button type="button" onclick="applyWasteCalcToInsumo()" class="bg-amber-600 hover:bg-amber-500 text-xs font-semibold px-3 py-2 rounded-lg text-white">Descontar merma y guardar en historial</button>
-          </div>
-        </div>
-
         <div class="space-y-2">
           ${state.mermas.length ? state.mermas.map(m => `
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs flex justify-between">
@@ -1252,7 +839,6 @@
           `).join('') : '<p class="text-xs text-slate-500">Sin mermas registradas.</p>'}
         </div>
       `;
-      computeWasteCalcUI();
     }
 
     function openMermaModal() {
@@ -1372,81 +958,35 @@
       }
     }
 
-    function deductSubRecipeCascade(subRecipeId, qtyUsed, visited = new Set()) {
-      const sr = (state.subRecipes || []).find(s => s.id === subRecipeId);
-      if (!sr) return;
-      const qty = Number(qtyUsed || 0);
-      if (qty <= 0) return;
-
-      sr.stock = Number((Number(sr.stock || 0) - qty).toFixed(2));
-
-      if (visited.has(subRecipeId)) return;
-      visited.add(subRecipeId);
-
-      for (const it of (sr.items || [])) {
-        const ins = state.insumos.find(i => i.id === it.insumoId);
-        if (ins) {
-          const insQty = Number(it.qty || 0) * qty;
-          ins.stock = Number((Number(ins.stock || 0) - insQty).toFixed(2));
-        }
-      }
-
-      for (const childSub of (sr.subItems || [])) {
-        const childQty = Number(childSub.qty || 0) * qty;
-        deductSubRecipeCascade(childSub.subRecipeId, childQty, new Set(visited));
-      }
-    }
-
     function sellReceta(id) {
       const receta = state.recetas.find(r => r.id === id);
       if (!receta) return;
-
-      // 1. Descontar insumos directos de la receta
-      for (const item of (receta.items || [])) {
+      for (const item of receta.items) {
         const ins = state.insumos.find(i => i.id === item.insumoId);
-        if (ins) ins.stock = Number((Number(ins.stock || 0) - Number(item.qty || 0)).toFixed(2));
+        if (ins) ins.stock = Number((ins.stock - item.qty).toFixed(2));
       }
 
-      // 2. Descontar TODAS las sub-recetas de la receta y en cascada sus ingredientes
-      for (const subItem of (receta.subItems || [])) {
-        deductSubRecipeCascade(subItem.subRecipeId, Number(subItem.qty || 0));
-      }
-
-      // 3. Extras aplicados en caja (y sus sub-recetas + ingredientes en cascada)
       const selectedIds = window.__selectedCajaExtras || [];
       const appliedExtras = state.extrasKeys.filter(ex => selectedIds.includes(ex.id));
       let extrasTotal = 0;
       for (const ex of appliedExtras) {
         extrasTotal += Number(ex.price || 0);
-        if (ex.subRecipeId && Number(ex.qty || 0) > 0) {
-          deductSubRecipeCascade(ex.subRecipeId, Number(ex.qty || 0));
+        if (ex.subRecipeId && ex.qty > 0) {
+          const sr = (state.subRecipes || []).find(s => s.id === ex.subRecipeId);
+          if (sr) sr.stock = Number((Number(sr.stock || 0) - Number(ex.qty)).toFixed(2));
         }
       }
 
       const totalAmount = Number((Number(receta.price) + extrasTotal).toFixed(2));
-      receta.salesMonth = (receta.salesMonth || 0) + 1;
-      const directDeductions = (receta.items || []).map(item => ({
-        insumoId: item.insumoId,
-        qty: Number(item.qty || 0)
-      }));
-      const subDeductions = [
-        ...(receta.subItems || []).map(si => ({ subRecipeId: si.subRecipeId, qty: Number(si.qty || 0) })),
-        ...appliedExtras
-          .filter(ex => ex.subRecipeId && Number(ex.qty || 0) > 0)
-          .map(ex => ({ subRecipeId: ex.subRecipeId, qty: Number(ex.qty || 0) }))
-      ];
+      receta.salesMonth += 1;
       state.salesLog.unshift({
         id: 's-' + Date.now(),
         date: new Date().toISOString(),
-        recetaId: receta.id,
         recetaName: receta.name,
         basePrice: Number(receta.price),
         extras: appliedExtras.map(ex => ({ label: ex.label, price: Number(ex.price) })),
         total: totalAmount,
-        cashier: getCurrentUser().name,
-        status: 'ACTIVE',
-        directDeductions,
-        subDeductions
+        cashier: getCurrentUser().name
       });
 
       if (state.salesLog.length > 500) {
@@ -1460,84 +1000,9 @@
       showToast(`Venta cobrada: ${receta.name} ($${totalAmount.toFixed(2)})`, 'success');
     }
 
-    function restoreSubRecipeCascade(subRecipeId, qtyUsed, visited = new Set()) {
-      const sr = (state.subRecipes || []).find(s => s.id === subRecipeId);
-      if (!sr) return;
-      const qty = Number(qtyUsed || 0);
-      if (qty <= 0) return;
-
-      sr.stock = Number((Number(sr.stock || 0) + qty).toFixed(2));
-
-      if (visited.has(subRecipeId)) return;
-      visited.add(subRecipeId);
-
-      for (const it of (sr.items || [])) {
-        const ins = state.insumos.find(i => i.id === it.insumoId);
-        if (ins) {
-          const insQty = Number(it.qty || 0) * qty;
-          ins.stock = Number((Number(ins.stock || 0) + insQty).toFixed(2));
-        }
-      }
-
-      for (const childSub of (sr.subItems || [])) {
-        const childQty = Number(childSub.qty || 0) * qty;
-        restoreSubRecipeCascade(childSub.subRecipeId, childQty, new Set(visited));
-      }
-    }
-
-    function undoLastSale() {
-      const lastActive = (state.salesLog || []).find(s => s.status !== 'VOIDED');
-      if (!lastActive) {
-        showToast('No hay ventas activas para deshacer.', 'info');
-        return;
-      }
-      openModal('Deshacer última venta', `
-        <form onsubmit="confirmUndoLastSale(event, '${escapeHtml(lastActive.id)}')" class="space-y-3 text-xs">
-          <p class="text-slate-300">Se reversará <strong>${escapeHtml(lastActive.recetaName)}</strong> ($${Number(lastActive.total || 0).toFixed(2)}) y se devolverá su stock descontado.</p>
-          <input name="reason" required placeholder="Motivo (ej. error de tecla, cliente canceló)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-          <div class="flex gap-2">
-            <button type="button" onclick="closeModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 py-2 rounded-lg">Cancelar</button>
-            <button type="submit" class="flex-1 bg-rose-600 hover:bg-rose-500 py-2 rounded-lg font-semibold text-white">Confirmar reversa</button>
-          </div>
-        </form>
-      `);
-    }
-
-    function confirmUndoLastSale(e, saleId) {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const reason = String(fd.get('reason') || '').trim();
-      const sale = (state.salesLog || []).find(s => s.id === saleId && s.status !== 'VOIDED');
-      if (!sale) return;
-
-      for (const d of (sale.directDeductions || [])) {
-        const ins = state.insumos.find(i => i.id === d.insumoId);
-        if (ins) ins.stock = Number((Number(ins.stock || 0) + Number(d.qty || 0)).toFixed(2));
-      }
-      for (const sd of (sale.subDeductions || [])) {
-        restoreSubRecipeCascade(sd.subRecipeId, Number(sd.qty || 0));
-      }
-
-      const rec = state.recetas.find(r => r.id === sale.recetaId || r.name === sale.recetaName);
-      if (rec && Number(rec.salesMonth || 0) > 0) {
-        rec.salesMonth = Number(rec.salesMonth) - 1;
-      }
-
-      sale.status = 'VOIDED';
-      sale.voidReason = reason;
-      sale.voidedAt = new Date().toISOString();
-      sale.voidedBy = getCurrentUser().name;
-
-      saveState();
-      closeModal();
-      renderAll();
-      showToast(`Venta reversada: ${sale.recetaName}.`, 'info');
-    }
-
-
     // --- REPORTE DE VENTAS Y REPORTE Z ---
     function renderReportes() {
-      const totalVentas = state.salesLog.filter(s => s.status !== 'VOIDED').reduce((acc, s) => acc + Number(s.total || 0), 0);
+      const totalVentas = state.salesLog.reduce((acc, s) => acc + Number(s.total || 0), 0);
       const taxRate = Number(state.fiscalPrinter?.taxRate || 16) / 100;
       const baseImponible = totalVentas / (1 + taxRate);
       const ivaEstimado = totalVentas - baseImponible;
@@ -1547,10 +1012,7 @@
           <h2 class="text-lg font-semibold">Reporte de Ventas y Exportación Reporte Z</h2>
           <div class="flex gap-2">
             <button type="button" onclick="exportSalesCsv()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium px-3 py-2 rounded-lg">Exportar CSV</button>
-            <button type="button" onclick="undoLastSale()" class="bg-rose-700 hover:bg-rose-600 text-xs font-medium px-3 py-2 rounded-lg">Deshacer última venta</button>
             <button type="button" onclick="exportReportZ()" class="bg-emerald-600 hover:bg-emerald-500 text-xs font-medium px-3 py-2 rounded-lg">Generar y Exportar Reporte Z</button>
-            <button type="button" onclick="exportReportNexusPdf()" class="bg-indigo-600 hover:bg-indigo-500 text-xs font-medium px-3 py-2 rounded-lg">Nexus PDF</button>
-            <button type="button" onclick="exportReportNexusExcel()" class="bg-sky-600 hover:bg-sky-500 text-xs font-medium px-3 py-2 rounded-lg">Nexus Excel</button>
           </div>
         </div>
 
@@ -1597,7 +1059,7 @@
     }
 
     function exportReportZ() {
-      const totalVentas = state.salesLog.filter(s => s.status !== 'VOIDED').reduce((acc, s) => acc + Number(s.total || 0), 0);
+      const totalVentas = state.salesLog.reduce((acc, s) => acc + Number(s.total || 0), 0);
       const taxRate = Number(state.fiscalPrinter?.taxRate || 16);
       const baseImponible = totalVentas / (1 + taxRate / 100);
       const iva = totalVentas - baseImponible;
@@ -1634,176 +1096,6 @@
       downloadTextFile(content, `Zero_${zNumber}_${nowIso.slice(0, 10)}.txt`, 'text/plain;charset=utf-8;');
       renderReportes();
       showToast(`Reporte ${zNumber} exportado.`, 'success');
-    }
-
-    function classifyNexusCategory(item) {
-      const raw = String(item?.category || item?.type || item?.group || item?.name || '').toLowerCase();
-      if (raw.includes('enlat') || raw.includes('salmuera') || raw.includes('aceituna') || raw.includes('conserva') || raw.includes('lata')) {
-        return 'Enlatado';
-      }
-      if (raw.includes('prote') || raw.includes('pollo') || raw.includes('carne') || raw.includes('res') || raw.includes('cerdo') || raw.includes('pescado') || raw.includes('camaron')) {
-        return 'Proteína';
-      }
-      if (raw.includes('fruta') || raw.includes('mango') || raw.includes('fresa') || raw.includes('manzana') || raw.includes('aguacate') || raw.includes('piña') || raw.includes('pina')) {
-        return 'Fruta';
-      }
-      if (raw.includes('verdur') || raw.includes('hortaliza') || raw.includes('tomate') || raw.includes('cebolla') || raw.includes('lechuga') || raw.includes('zanahoria')) {
-        return 'Verdura';
-      }
-      return null;
-    }
-
-    function buildNexusReportData() {
-      const nowIso = new Date().toISOString();
-      const insumos = Array.isArray(state.insumos) ? state.insumos : [];
-      const mermas = Array.isArray(state.mermas) ? state.mermas : [];
-
-      const rows = [];
-      for (const ins of insumos) {
-        const cat = classifyNexusCategory(ins);
-        if (!cat) continue;
-
-        const itemMermas = mermas.filter(m => m.insumoId === ins.id || String(m.insumoName || '').toLowerCase() === String(ins.name || '').toLowerCase());
-        const mermaQty = itemMermas.reduce((acc, m) => acc + Math.max(0, Number(m.qty || 0)), 0);
-
-        const gross = Number(ins.grossWeight ?? ins.totalWeight ?? ins.drainedBase ?? ins.packageWeight ?? 0);
-        const netOrDrained = Number(ins.drainedWeight ?? ins.netWeight ?? ins.pesoEscurrido ?? ins.pesoNeto ?? 0);
-
-        let wastePct = null;
-        let wasteQty = 0;
-        let baseTotal = 0;
-
-        if (gross > 0 && netOrDrained > 0 && gross >= netOrDrained) {
-          baseTotal = gross;
-          wasteQty = gross - netOrDrained;
-          wastePct = (wasteQty / gross) * 100;
-        } else if (mermaQty > 0) {
-          const stock = Math.max(0, Number(ins.stock || 0));
-          baseTotal = stock + mermaQty;
-          wasteQty = mermaQty;
-          wastePct = baseTotal > 0 ? (wasteQty / baseTotal) * 100 : null;
-        }
-
-        if (wastePct === null || !Number.isFinite(wastePct)) continue;
-
-        rows.push({
-          name: ins.name,
-          category: cat,
-          gross: Number(baseTotal.toFixed(2)),
-          netOrDrained: Number((netOrDrained > 0 ? netOrDrained : Math.max(0, baseTotal - wasteQty)).toFixed(2)),
-          wasteQty: Number(wasteQty.toFixed(2)),
-          wastePct: Number(wastePct.toFixed(2))
-        });
-      }
-
-      return {
-        nowIso,
-        operator: getCurrentUser().name,
-        rows
-      };
-    }
-
-    function exportReportNexusExcel() {
-      const d = buildNexusReportData();
-      const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-      const itemRows = d.rows.map(r => `
-        <Row>
-          <Cell><Data ss:Type="String">${esc(r.name)}</Data></Cell>
-          <Cell><Data ss:Type="String">${esc(r.category)}</Data></Cell>
-          <Cell><Data ss:Type="Number">${r.gross}</Data></Cell>
-          <Cell><Data ss:Type="Number">${r.netOrDrained}</Data></Cell>
-          <Cell><Data ss:Type="Number">${r.wasteQty}</Data></Cell>
-          <Cell><Data ss:Type="Number">${r.wastePct}</Data></Cell>
-        </Row>`).join('');
-
-      const xml = `<?xml version="1.0"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-  <Worksheet ss:Name="Nexus_Desperdicios">
-    <Table>
-      <Row><Cell><Data ss:Type="String">ZERO - REPORTE NEXUS</Data></Cell></Row>
-      <Row><Cell><Data ss:Type="String">Fecha/Hora</Data></Cell><Cell><Data ss:Type="String">${esc(d.nowIso)}</Data></Cell></Row>
-      <Row><Cell><Data ss:Type="String">Operador</Data></Cell><Cell><Data ss:Type="String">${esc(d.operator)}</Data></Cell></Row>
-      <Row>
-        <Cell><Data ss:Type="String">Item</Data></Cell>
-        <Cell><Data ss:Type="String">Categoria</Data></Cell>
-        <Cell><Data ss:Type="String">Peso Bruto / Total</Data></Cell>
-        <Cell><Data ss:Type="String">Peso Neto / Escurrido</Data></Cell>
-        <Cell><Data ss:Type="String">Desperdicio / Merma</Data></Cell>
-        <Cell><Data ss:Type="String">% Desperdicio</Data></Cell>
-      </Row>
-      ${itemRows}
-    </Table>
-  </Worksheet>
-</Workbook>`;
-
-      downloadTextFile(xml, `Zero_Reporte_Nexus_${d.nowIso.slice(0, 10)}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
-      showToast('Reporte Nexus exportado en Excel (.xls).', 'success');
-    }
-
-    function getNexusThreshold(category) {
-      const limits = {
-        'Verdura': 20,
-        'Fruta': 28,
-        'Proteína': 25,
-        'Enlatado': 40
-      };
-      return limits[category] ?? 25;
-    }
-
-    function getNexusStatus(wastePct, category) {
-      const limit = getNexusThreshold(category);
-      if (wastePct > limit * 1.25) return { label: 'ALTA MERMA', bg: '#fee2e2', fg: '#991b1b', limit };
-      if (wastePct > limit) return { label: 'ATENCIÓN', bg: '#fef3c7', fg: '#92400e', limit };
-      return { label: 'OK', bg: '#dcfce7', fg: '#166534', limit };
-    }
-
-    function exportReportNexusPdf() {
-      const d = buildNexusReportData();
-      const win = window.open('', '_blank', 'width=860,height=920');
-      if (!win) {
-        showToast('Permite las ventanas emergentes para exportar el PDF de Nexus.', 'error');
-        return;
-      }
-      const rowsHtml = d.rows.length
-        ? d.rows.map(r => {
-            const st = getNexusStatus(r.wastePct, r.category);
-            return `<tr>
-              <td>${escapeHtml(r.name)}</td>
-              <td>${escapeHtml(r.category)}</td>
-              <td>${r.gross}</td>
-              <td>${r.netOrDrained}</td>
-              <td>${r.wasteQty}</td>
-              <td><strong>${r.wastePct.toFixed(2)}%</strong> <span style="color:#64748b;font-size:11px">(tope ${st.limit}%)</span></td>
-              <td><span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:${st.bg};color:${st.fg}">${st.label}</span></td>
-            </tr>`;
-          }).join('')
-        : '<tr><td colspan="7">Sin ítems con desperdicio o peso neto/escurrido en inventario.</td></tr>';
-
-      win.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte Nexus</title>
-        <style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a}h1{color:#1e3a5f;margin:0 0 6px}.legend{display:flex;gap:12px;margin:12px 0;font-size:12px}.pill{padding:2px 8px;border-radius:999px;font-weight:700}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}th{background:#1e3a5f;color:#fff}</style>
-      </head><body>
-        <h1>ZERO — REPORTE NEXUS</h1>
-        <p><strong>Fecha/Hora:</strong> ${escapeHtml(d.nowIso)} · <strong>Operador:</strong> ${escapeHtml(d.operator)}</p>
-        <div class="legend">
-          <span class="pill" style="background:#dcfce7;color:#166534">OK: dentro del tope</span>
-          <span class="pill" style="background:#fef3c7;color:#92400e">ATENCIÓN: supera tope</span>
-          <span class="pill" style="background:#fee2e2;color:#991b1b">ALTA MERMA: +25% sobre tope</span>
-        </div>
-        <table>
-          <thead><tr><th>Ítem</th><th>Categoría</th><th>Peso Bruto / Total</th><th>Peso Neto / Escurrido</th><th>Merma</th><th>% Desperdicio</th><th>Semáforo</th></tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <script>window.onload=()=>window.print();<\/script>
-      </body></html>`);
-      win.document.close();
-      showToast('Vista de impresión PDF de Reporte Nexus abierta.', 'success');
-    }
-
-    function exportReportNexus() {
-      exportReportNexusExcel();
     }
 
     function downloadTextFile(text, filename, mimeType) {
@@ -2082,12 +1374,6 @@
       saveState();
       renderAll();
       showToast('Usuario eliminado.', 'info');
-    }
-
-      state.techSwitchCode = newTechCode;
-      saveState();
-      e.target.reset();
-      showToast('Código único del Técnico de sistema actualizado.', 'success');
     }
 
     function isEmbeddedCanvasPreview() {
