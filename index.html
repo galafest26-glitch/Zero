@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anime Studio IA — GitHub + Capacitor</title>
+  <style>
+    :root {
+      --bg: #0c0f1a;
+      --panel: #151a2d;
+      --accent: #ff4d8d;
+      --accent-2: #5ce1e6;
+      --text: #f3f5ff;
+      --muted: #9aa3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      gap: 16px;
+      padding: 16px;
+      max-width: 980px;
+      margin-inline: auto;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    p.sub { margin: 0 0 14px; color: var(--muted); font-size: .92rem; }
+    .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    label { display: grid; gap: 5px; font-size: .85rem; color: var(--muted); }
+    input, select, textarea, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: #0d1120;
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    textarea { min-height: 84px; resize: vertical; grid-column: 1 / -1; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    button {
+      cursor: pointer;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.secondary { background: #242c4a; }
+    .stage-wrap { position: relative; border-radius: 14px; overflow: hidden; background: #05070e; }
+    canvas { width: 100%; aspect-ratio: 16 / 9; display: block; }
+    .hud {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-top: 10px; color: var(--muted); font-size: .88rem;
+    }
+    pre {
+      background: #090c16;
+      padding: 12px;
+      border-radius: 10px;
+      overflow: auto;
+      max-height: 240px;
+      font-size: .82rem;
+      color: var(--accent-2);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Anime Studio IA</h1>
+    <p class="sub">Genera un guion en español y reprodúcelo como animación en Canvas con voz del navegador.</p>
+    <div class="grid">
+      <label>
+        Gemini API Key (opcional, se guarda en localStorage)
+        <input id="apiKey" type="password" placeholder="AIza..." />
+      </label>
+      <label>
+        Modelo
+        <input id="model" type="text" value="gemini-2.5-flash" />
+      </label>
+      <label>
+        Escenas
+        <select id="sceneCount">
+          <option value="3">3 escenas (piloto rápido)</option>
+          <option value="5" selected>5 escenas</option>
+          <option value="7">7 escenas</option>
+        </select>
+      </label>
+      <textarea id="prompt" placeholder="Ej: Un repartidor nocturno en una ciudad lluviosa descubre un portal en un callejón y debe entregar un paquete antes del amanecer."></textarea>
+    </div>
+    <div class="actions">
+      <button id="btnGenerate">Generar anime</button>
+      <button id="btnPlay" class="secondary" type="button">Reproducir</button>
+      <button id="btnStop" class="secondary" type="button">Detener</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stage-wrap">
+      <canvas id="stage" width="1280" height="720"></canvas>
+    </div>
+    <div class="hud">
+      <span id="status">Listo para crear una historia.</span>
+      <span id="sceneMeta">Escena 0 / 0</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>Guion JSON</strong>
+    <pre id="scriptOut">[]</pre>
+  </div>
+
+  <script>
+    const els = {
+      apiKey: document.getElementById('apiKey'),
+      model: document.getElementById('model'),
+      sceneCount: document.getElementById('sceneCount'),
+      prompt: document.getElementById('prompt'),
+      btnGenerate: document.getElementById('btnGenerate'),
+      btnPlay: document.getElementById('btnPlay'),
+      btnStop: document.getElementById('btnStop'),
+      canvas: document.getElementById('stage'),
+      status: document.getElementById('status'),
+      sceneMeta: document.getElementById('sceneMeta'),
+      scriptOut: document.getElementById('scriptOut')
+    };
+
+    const ctx = els.canvas.getContext('2d');
+    els.apiKey.value = localStorage.getItem('gemini_key') || '';
+
+    let scenes = [];
+    let isPlaying = false;
+    let rafId = null;
+    let currentIdx = 0;
+    let sceneStart = 0;
+
+    function fallbackScript(idea, count) {
+      const palettes = ['#1b2a4a', '#3b1d4a', '#163832', '#4a251d', '#24204c'];
+      return Array.from({ length: count }, (_, i) => ({
+        escena: i + 1,
+        titulo: `Acto ${i + 1}`,
+        color: palettes[i % palettes.length],
+        dialogo_es: i === 0
+          ? `En esta historia: ${idea || 'un viaje inesperado comienza al caer la noche'}.`
+          : `Escena ${i + 1}: el protagonista avanza mientras el cielo cambia de color.`,
+        duracion_seg: 5
+      }));
+    }
+
+    async function generateScript() {
+      const key = els.apiKey.value.trim();
+      localStorage.setItem('gemini_key', key);
+      const idea = els.prompt.value.trim() || 'Una aventura corta de ciencia ficción en la ciudad.';
+      const count = Number(els.sceneCount.value);
+
+      els.status.textContent = 'Generando guion...';
+      stopPlayback();
+
+      if (!key) {
+        scenes = fallbackScript(idea, count);
+        els.scriptOut.textContent = JSON.stringify(scenes, null, 2);
+        els.status.textContent = 'Modo demo activo (sin API key).';
+        playScenes();
+        return;
+      }
+
+      const systemPrompt = `Devuelve SOLO un JSON válido (array de ${count} objetos) con campos: escena (number), titulo (string), color (hex oscuro estilo anime), dialogo_es (string corto en español), duracion_seg (number entre 4 y 7). Historia: ${idea}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(els.model.value.trim())}:generateContent?key=${encodeURIComponent(key)}`;
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: systemPrompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+        const parsed = JSON.parse(rawText);
+        scenes = Array.isArray(parsed) && parsed.length ? parsed : fallbackScript(idea, count);
+        els.scriptOut.textContent = JSON.stringify(scenes, null, 2);
+        els.status.textContent = 'Guion generado con Gemini.';
+        playScenes();
+      } catch (err) {
+        scenes = fallbackScript(idea, count);
+        els.scriptOut.textContent = JSON.stringify(scenes, null, 2);
+        els.status.textContent = `Error de API, usando demo: ${err.message}`;
+        playScenes();
+      }
+    }
+
+    function speakSpanish(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'es-ES';
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function drawFrame(now) {
+      if (!isPlaying || !scenes.length) return;
+      const sc = scenes[currentIdx];
+      const durMs = (sc.duracion_seg || 5) * 1000;
+      const elapsed = now - sceneStart;
+      const t = Math.min(elapsed / durMs, 1);
+
+      const w = els.canvas.width;
+      const h = els.canvas.height;
+
+      const zoom = 1 + t * 0.08;
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-w / 2, -h / 2);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, sc.color || '#1b2a4a');
+      grad.addColorStop(1, '#090c16');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      for (let i = 0; i < 18; i++) {
+        const y = ((i * 43 + now * 0.08) % h);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const bob = Math.sin(now * 0.006) * 12;
+      ctx.fillStyle = '#0d101c';
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.44 + bob, 72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(w * 0.5 - 110, h * 0.55 + bob, 220, 220, 48);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      ctx.fillRect(48, h - 150, w - 96, 110);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 30px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      wrapText(ctx, sc.dialogo_es || '', w / 2, h - 102, w - 140, 38);
+
+      els.sceneMeta.textContent = `Escena ${currentIdx + 1} / ${scenes.length} — ${sc.titulo || ''}`;
+
+      if (elapsed >= durMs) {
+        currentIdx++;
+        if (currentIdx >= scenes.length) {
+          stopPlayback();
+          els.status.textContent = 'Animación terminada.';
+          return;
+        }
+        sceneStart = now;
+        speakSpanish(scenes[currentIdx].dialogo_es || '');
+      }
+      rafId = requestAnimationFrame(drawFrame);
+    }
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      let offsetY = 0;
+      for (const word of words) {
+        const test = line + word + ' ';
+        if (context.measureText(test).width > maxWidth && line) {
+          context.fillText(line.trim(), x, y + offsetY);
+          line = word + ' ';
+          offsetY += lineHeight;
+        } else {
+          line = test;
+        }
+      }
+      context.fillText(line.trim(), x, y + offsetY);
+    }
+
+    function playScenes() {
+      if (!scenes.length) scenes = fallbackScript(els.prompt.value.trim(), Number(els.sceneCount.value));
+      isPlaying = true;
+      currentIdx = 0;
+      sceneStart = performance.now();
+      els.status.textContent = 'Reproduciendo...';
+      speakSpanish(scenes[0].dialogo_es || '');
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(drawFrame);
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      cancelAnimationFrame(rafId);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    els.btnGenerate.addEventListener('click', generateScript);
+    els.btnPlay.addEventListener('click', playScenes);
+    els.btnStop.addEventListener('click', stopPlayback);
+  </script>
+</body>
+</html>
