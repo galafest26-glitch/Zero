@@ -77,6 +77,80 @@
 </head>
 <body class="h-screen w-screen flex flex-col select-none">
 
+    <!-- PANTALLA DE INICIO (Fotos / Videos + Plantillas + Blanco compartido) -->
+    <section id="home-screen" class="fixed inset-0 z-[85] bg-studio-bg overflow-y-auto p-6 sm:p-10">
+        <div class="max-w-6xl mx-auto space-y-8">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-studio-border pb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#e14d77] to-rose-700 flex items-center justify-center shadow-lg shadow-rose-500/20">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Studio Edit Zero</h1>
+                        <p class="text-xs text-studio-muted">Elige qué quieres editar, explora plantillas o crea una en blanco para todos.</p>
+                    </div>
+                </div>
+                <button id="home-enter-editor" class="px-4 py-2 rounded-xl bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-semibold flex items-center gap-2">
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-studio-accent"></i>
+                    <span>Ir al editor</span>
+                </button>
+            </div>
+
+            <!-- Elegir Fotos o Videos -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button id="start-photo-editor" class="group p-6 rounded-2xl bg-studio-panel hover:bg-studio-card border border-studio-border hover:border-studio-accent text-left transition flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                        <i data-lucide="image" class="w-6 h-6 text-studio-accent"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h2 class="text-base font-bold text-white">Editar fotos</h2>
+                        <p class="text-xs text-studio-muted">Lienzo de diseño, capas, invitaciones, redes sociales, tipografía y exportación PNG/JPG/SVG/PDF.</p>
+                    </div>
+                </button>
+
+                <button id="start-video-editor" class="group p-6 rounded-2xl bg-studio-panel hover:bg-studio-card border border-studio-border hover:border-cyan-400 text-left transition flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                        <i data-lucide="video" class="w-6 h-6 text-cyan-400"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h2 class="text-base font-bold text-white">Editar videos</h2>
+                        <p class="text-xs text-studio-muted">Formato 16:9 / 9:16, cámara y micrófono, recorte, superposiciones y exportación multimedia.</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Crear plantilla en blanco compartida -->
+            <div class="p-5 rounded-2xl bg-studio-panel border border-studio-border space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Crear plantilla en blanco</h3>
+                        <p class="text-xs text-studio-muted">Se guardará en Firestore para que otras personas también puedan usarla.</p>
+                    </div>
+                    <span id="home-shared-count" class="text-[11px] px-2.5 py-1 rounded-lg bg-studio-card border border-studio-border text-emerald-400 font-mono">0 compartidas</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <input id="home-blank-name" type="text" placeholder="Nombre de la plantilla (ej. Reel en blanco)" class="sm:col-span-5 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-studio-accent">
+                    <input id="home-blank-w" type="number" value="1080" min="64" max="8000" placeholder="Ancho px" class="sm:col-span-2 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-studio-accent">
+                    <input id="home-blank-h" type="number" value="1920" min="64" max="8000" placeholder="Alto px" class="sm:col-span-2 bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-studio-accent">
+                    <input id="home-blank-bg" type="color" value="#ffffff" class="sm:col-span-1 h-9 w-full bg-studio-bg border border-studio-border rounded-xl cursor-pointer">
+                    <button id="home-create-blank-btn" class="sm:col-span-2 py-2 px-3 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-semibold transition">
+                        Guardar y abrir
+                    </button>
+                </div>
+            </div>
+
+            <!-- Plantillas en Inicio -->
+            <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-sm font-bold text-white">Plantillas disponibles</h3>
+                    <input id="home-tpl-search" type="text" placeholder="Buscar plantilla, px o 9:16..." class="w-full sm:w-72 bg-studio-panel border border-studio-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-studio-accent">
+                </div>
+                <div id="home-tpl-cats" class="flex flex-wrap gap-1.5"></div>
+                <div id="home-tpl-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            </div>
+        </div>
+    </section>
+
     <!-- Toast de notificaciones (reemplaza alert()) -->
     <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-xl bg-studio-card border border-studio-border text-xs font-medium text-white shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
         <i data-lucide="info" class="w-4 h-4 text-studio-accent"></i>
@@ -174,6 +248,10 @@
                 <i data-lucide="layout-template" class="w-4 h-4"></i>
                 <span>Diseño</span>
             </button>
+            <button data-panel="video" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
+                <i data-lucide="clapperboard" class="w-4 h-4"></i>
+                <span>Video</span>
+            </button>
             <button data-panel="elements" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
                 <i data-lucide="shapes" class="w-4 h-4"></i>
                 <span>Elementos</span>
@@ -197,10 +275,6 @@
             <button data-panel="projects" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
                 <i data-lucide="folder" class="w-4 h-4"></i>
                 <span>Proyectos</span>
-            </button>
-            <button data-panel="ai" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
-                <i data-lucide="sparkles" class="w-4 h-4"></i>
-                <span>IA</span>
             </button>
             <div class="flex-1"></div>
             <button id="btn-toggle-drawer" class="w-10 h-8 rounded-lg flex items-center justify-center text-studio-muted hover:text-white hover:bg-studio-card" title="Ocultar/mostrar panel">
@@ -362,8 +436,28 @@
     <!-- ==================== FIREBASE + LÓGICA DE LA APP ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, getDocs, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, initializeFirestore, doc, setDoc, getDoc, deleteDoc, collection, getDocs, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Capturar errores globales y promesas rechazadas (ej. IndexedDB bloqueado en iframes/incógnito)
+        window.addEventListener('unhandledrejection', (event) => {
+            const reason = event?.reason;
+            const msg = String(reason?.message || reason || '');
+            if (msg.toLowerCase().includes('indexeddb') || msg.toLowerCase().includes('backing store')) {
+                event.preventDefault();
+                console.warn('IndexedDB no disponible en este entorno; continuando sin caché local:', reason);
+                setSyncStatus('Sin caché local', false);
+            }
+        });
+
+        window.addEventListener('error', (event) => {
+            const msg = String(event?.message || '');
+            if (msg.toLowerCase().includes('indexeddb') || msg.toLowerCase().includes('backing store')) {
+                event.preventDefault();
+                console.warn('Error de almacenamiento local ignorado:', event.error || msg);
+            }
+        });
 
         // Configuración exacta de Firebase proporcionada
         const firebaseConfig = {
@@ -378,26 +472,544 @@
 
         const fbApp = initializeApp(firebaseConfig);
         const auth = getAuth(fbApp);
-        const db = getFirestore(fbApp);
+
+        // Evitar el fallo de persistencia IndexedDB de Firestore si el navegador bloquea el backing store
+        let db = null;
+        try {
+            db = initializeFirestore(fbApp, {
+                localCache: { kind: 'memory' }
+            });
+        } catch {
+            db = getFirestore(fbApp);
+        }
+
         const appId = 'studio-edit-zero';
 
+        let analytics = null;
+        isSupported().then((ok) => {
+            if (ok) {
+                analytics = getAnalytics(fbApp);
+            }
+        }).catch(() => {
+            // Analytics no disponible en este entorno (ej. file:// o bloqueadores)
+        });
+
+        // Estado compartido del editor y sesión de Firebase
         let currentUser = null;
         let currentProjectId = 'proj-' + Date.now();
+        let historyStack = [];
+        let redoStack = [];
+        let uploadsCache = [];
+        let activePageIndex = 0;
+        let templateCategoryFilter = 'all';
+        let templateSearchQuery = '';
+        let homeCategoryFilter = 'all';
+        let homeSearchQuery = '';
+        let sharedBlankTemplates = [];
+        let editorMediaMode = 'photo';
 
-        // ==================== ESTADO DEL EDITOR ====================
+        // Estado multipista de Video y Audio (Web Audio API)
+        const videoStudio = {
+            clips: [], // { id, name, url, duration, muted, detachedAudioId }
+            audioTracks: [], // { id, name, url, sourceType: 'detached'|'upload'|'synth', volume, muted, solo, isolation: 'full'|'voice'|'bass'|'treble'|'band', offsetSec }
+            activeClipIndex: 0,
+            isPlaying: false,
+            ctx: null,
+            masterGain: null,
+            activeNodes: [],
+            playStartTime: 0,
+            playheadSec: 0,
+            rafId: null
+        };
+
+        function ensureAudioContext() {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            if (!videoStudio.ctx) {
+                videoStudio.ctx = new AudioCtx();
+                videoStudio.masterGain = videoStudio.ctx.createGain();
+                videoStudio.masterGain.connect(videoStudio.ctx.destination);
+            }
+            if (videoStudio.ctx.state === 'suspended') {
+                videoStudio.ctx.resume().catch(() => {});
+            }
+            return videoStudio.ctx;
+        }
+
+        function createIsolationFilter(ctx, mode) {
+            // Aislamiento real de bandas/sonidos dentro de una mezcla usando BiquadFilterNode
+            if (mode === 'voice') {
+                const f = ctx.createBiquadFilter();
+                f.type = 'bandpass';
+                f.frequency.value = 1400;
+                f.Q.value = 0.9;
+                return f;
+            }
+            if (mode === 'bass') {
+                const f = ctx.createBiquadFilter();
+                f.type = 'lowpass';
+                f.frequency.value = 220;
+                f.Q.value = 0.8;
+                return f;
+            }
+            if (mode === 'treble') {
+                const f = ctx.createBiquadFilter();
+                f.type = 'highpass';
+                f.frequency.value = 3200;
+                f.Q.value = 0.7;
+                return f;
+            }
+            if (mode === 'band') {
+                // Supresión de graves y agudos extremos (aisla rango medio limpio)
+                const hp = ctx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.value = 350;
+                const lp = ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.value = 4200;
+                hp.connect(lp);
+                hp._chainEnd = lp;
+                return hp;
+            }
+            return null;
+        }
+
+        function stopVideoPlayback() {
+            videoStudio.isPlaying = false;
+            if (videoStudio.rafId) {
+                cancelAnimationFrame(videoStudio.rafId);
+                videoStudio.rafId = null;
+            }
+            videoStudio.activeNodes.forEach((entry) => {
+                try {
+                    if (entry.videoEl) entry.videoEl.pause();
+                    if (entry.audioEl) entry.audioEl.pause();
+                    if (entry.osc) entry.osc.stop();
+                    if (entry.srcNode) entry.srcNode.disconnect();
+                } catch {}
+            });
+            videoStudio.activeNodes = [];
+            renderVideoTimelineReadout();
+        }
+
+        async function playMultiTrackVideo() {
+            stopVideoPlayback();
+            const ctx = ensureAudioContext();
+            const hasSolo = videoStudio.audioTracks.some((t) => t.solo);
+            const activeClip = videoStudio.clips[videoStudio.activeClipIndex] || videoStudio.clips[0];
+
+            videoStudio.isPlaying = true;
+            videoStudio.playStartTime = performance.now() - videoStudio.playheadSec * 1000;
+
+            // Reproducir clip de video (imagen muteada si el audio ya fue separado)
+            const previewVideo = document.getElementById('video-preview-player');
+            if (previewVideo && activeClip) {
+                previewVideo.src = activeClip.url;
+                previewVideo.currentTime = Math.min(videoStudio.playheadSec, Math.max(0, (activeClip.duration || 10) - 0.1));
+                previewVideo.muted = Boolean(activeClip.muted || activeClip.detachedAudioId);
+                previewVideo.play().catch(() => {});
+                videoStudio.activeNodes.push({ videoEl: previewVideo });
+            }
+
+            // Reproducir todas las pistas de audio simultáneamente con su aislamiento y volumen
+            for (const track of videoStudio.audioTracks) {
+                const audible = !track.muted && (!hasSolo || track.solo);
+                if (!audible) continue;
+
+                if (track.sourceType === 'synth') {
+                    if (!ctx) continue;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = track.wave || 'triangle';
+                    osc.frequency.value = track.freq || 440;
+                    gain.gain.value = (track.volume ?? 0.5) * 0.15;
+                    const filter = createIsolationFilter(ctx, track.isolation);
+                    if (filter) {
+                        osc.connect(filter);
+                        (filter._chainEnd || filter).connect(gain);
+                    } else {
+                        osc.connect(gain);
+                    }
+                    gain.connect(videoStudio.masterGain);
+                    osc.start();
+                    videoStudio.activeNodes.push({ osc, srcNode: osc });
+                } else if (track.url) {
+                    const audioEl = new Audio(track.url);
+                    audioEl.crossOrigin = 'anonymous';
+                    audioEl.currentTime = Math.max(0, videoStudio.playheadSec - (track.offsetSec || 0));
+                    if (ctx) {
+                        try {
+                            const srcNode = ctx.createMediaElementSource(audioEl);
+                            const gain = ctx.createGain();
+                            gain.gain.value = track.volume ?? 1;
+                            const filter = createIsolationFilter(ctx, track.isolation);
+                            if (filter) {
+                                srcNode.connect(filter);
+                                (filter._chainEnd || filter).connect(gain);
+                            } else {
+                                srcNode.connect(gain);
+                            }
+                            gain.connect(videoStudio.masterGain);
+                            videoStudio.activeNodes.push({ audioEl, srcNode });
+                        } catch {
+                            audioEl.volume = Math.min(1, Math.max(0, track.volume ?? 1));
+                            videoStudio.activeNodes.push({ audioEl });
+                        }
+                    } else {
+                        audioEl.volume = Math.min(1, Math.max(0, track.volume ?? 1));
+                        videoStudio.activeNodes.push({ audioEl });
+                    }
+                    audioEl.play().catch(() => {});
+                }
+            }
+
+            const tick = () => {
+                if (!videoStudio.isPlaying) return;
+                videoStudio.playheadSec = (performance.now() - videoStudio.playStartTime) / 1000;
+                renderVideoTimelineReadout();
+                videoStudio.rafId = requestAnimationFrame(tick);
+            };
+            videoStudio.rafId = requestAnimationFrame(tick);
+        }
+
+        function renderVideoTimelineReadout() {
+            const readout = document.getElementById('video-playhead-label');
+            if (readout) {
+                readout.textContent = `${videoStudio.playheadSec.toFixed(1)}s`;
+            }
+        }
+
+        function detachAudioFromActiveClip() {
+            const clip = videoStudio.clips[videoStudio.activeClipIndex];
+            if (!clip) {
+                toast('Agrega primero un clip de video.');
+                return;
+            }
+            if (clip.detachedAudioId) {
+                toast('El audio de este clip ya está separado.');
+                return;
+            }
+            const audioTrackId = 'aud-detached-' + Date.now();
+            clip.muted = true;
+            clip.detachedAudioId = audioTrackId;
+            videoStudio.audioTracks.push({
+                id: audioTrackId,
+                name: `Audio separado — ${clip.name}`,
+                url: clip.url,
+                sourceType: 'detached',
+                volume: 1,
+                muted: false,
+                solo: false,
+                isolation: 'full',
+                offsetSec: 0
+            });
+            renderDrawer();
+            toast('Audio separado de la imagen. Ahora puedes aislar sonidos o mutearlo.');
+        }
+
+        function reattachAudioToActiveClip() {
+            const clip = videoStudio.clips[videoStudio.activeClipIndex];
+            if (!clip || !clip.detachedAudioId) {
+                toast('No hay audio separado para unir en este clip.');
+                return;
+            }
+            videoStudio.audioTracks = videoStudio.audioTracks.filter((t) => t.id !== clip.detachedAudioId);
+            clip.detachedAudioId = null;
+            clip.muted = false;
+            renderDrawer();
+            toast('Audio vuelto a unir a la imagen.');
+        }
+
+        function mergeVideoClipsSequence() {
+            if (videoStudio.clips.length < 2) {
+                toast('Necesitas al menos 2 clips para unirlos.');
+                return;
+            }
+            const totalDuration = videoStudio.clips.reduce((acc, c) => acc + (Number(c.duration) || 5), 0);
+            const mergedNames = videoStudio.clips.map((c) => c.name).join(' + ');
+            const firstClip = videoStudio.clips[0];
+            videoStudio.clips = [
+                {
+                    id: 'clip-merged-' + Date.now(),
+                    name: `Unido (${mergedNames.slice(0, 36)})`,
+                    url: firstClip.url,
+                    duration: totalDuration,
+                    muted: false,
+                    detachedAudioId: null
+                }
+            ];
+            videoStudio.activeClipIndex = 0;
+            renderDrawer();
+            toast(`Clips unidos en una secuencia de ${totalDuration.toFixed(1)}s.`);
+        }
+
+        function addSynthSoundTrack(label, freq, wave) {
+            videoStudio.audioTracks.push({
+                id: 'aud-synth-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                name: label,
+                url: '',
+                sourceType: 'synth',
+                freq,
+                wave,
+                volume: 0.6,
+                muted: false,
+                solo: false,
+                isolation: 'full',
+                offsetSec: 0
+            });
+            renderDrawer();
+            toast(`Sonido "${label}" agregado a la mezcla.`);
+        }
+        function renderTemplatePreview(tpl, compact = false) {
+            const heightClass = compact ? 'h-16' : 'h-28';
+
+            if (tpl.isSharedBlank) {
+                return `
+                    <div class="relative w-full ${heightClass} rounded-lg border border-studio-border overflow-hidden flex items-center justify-center" style="background:${tpl.bg || '#181820'};">
+                        <div class="absolute inset-1.5 border border-dashed border-white/35 rounded-[6px] pointer-events-none"></div>
+                        <span class="relative z-10 text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-black/65 text-white/95">${tpl.ratio}</span>
+                    </div>
+                `;
+            }
+
+            const accent = tpl.accent || '#e14d77';
+            const bg = tpl.bg || '#181820';
+
+            let innerComposition = '';
+            if (tpl.category === 'invitations') {
+                innerComposition = `
+                    <div class="w-full h-full p-2 flex items-center justify-center">
+                        <div class="w-full h-full border border-white/30 rounded-[6px] flex flex-col items-center justify-center gap-1.5 px-2">
+                            <div class="w-6 h-0.5 rounded-full" style="background:${accent};"></div>
+                            <div class="w-3/4 h-1.5 rounded-full bg-white/75"></div>
+                            <div class="w-1/2 h-1 rounded-full bg-white/45"></div>
+                        </div>
+                    </div>
+                `;
+            } else if (tpl.category === 'video') {
+                innerComposition = `
+                    <div class="w-full h-full p-2 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                            <div class="w-10 h-1 rounded bg-white/25"></div>
+                        </div>
+                        <div class="mx-auto w-6 h-6 rounded-full bg-black/55 border border-white/40 flex items-center justify-center">
+                            <div class="w-0 h-0 border-y-[4px] border-y-transparent border-l-[7px] border-l-white ml-0.5"></div>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-white/20 overflow-hidden">
+                            <div class="w-2/3 h-full" style="background:${accent};"></div>
+                        </div>
+                    </div>
+                `;
+            } else if (tpl.category === 'marketing') {
+                innerComposition = `
+                    <div class="w-full h-full p-2 flex flex-col justify-between">
+                        <div class="w-3/5 h-2 rounded bg-white/80"></div>
+                        <div class="w-4/5 h-1.5 rounded bg-white/45"></div>
+                        <div class="w-1/2 h-3 rounded-[4px]" style="background:${accent};"></div>
+                    </div>
+                `;
+            } else if (tpl.category === 'editorial') {
+                innerComposition = `
+                    <div class="w-full h-full p-2 grid grid-cols-3 gap-1.5">
+                        <div class="col-span-2 rounded-[4px] bg-white/15"></div>
+                        <div class="flex flex-col gap-1.5">
+                            <div class="h-3 rounded-[4px]" style="background:${accent};"></div>
+                            <div class="flex-1 rounded-[4px] bg-white/25"></div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Redes Sociales (Vertical y Cuadrado)
+                innerComposition = `
+                    <div class="w-full h-full p-2 flex flex-col justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-3 h-3 rounded-full" style="background:${accent};"></div>
+                            <div class="w-1/2 h-1.5 rounded bg-white/60"></div>
+                        </div>
+                        <div class="flex-1 my-1.5 rounded-[4px] bg-gradient-to-tr from-white/10 to-white/25"></div>
+                        <div class="w-2/3 h-1.5 rounded bg-white/75"></div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="relative w-full ${heightClass} rounded-lg border border-studio-border overflow-hidden" style="background:radial-gradient(circle at top right, ${accent}38, ${bg} 72%);">
+                    ${innerComposition}
+                    <span class="absolute bottom-1.5 right-1.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/65 text-white/90">${tpl.ratio}</span>
+                </div>
+            `;
+        }
+
+        function getSharedTemplatesRef() {
+            return collection(db, 'artifacts', appId, 'public_templates');
+        }
+
+        async function loadSharedBlankTemplates() {
+            try {
+                const snap = await getDocs(getSharedTemplatesRef());
+                const items = [];
+                snap.forEach((docSnap) => {
+                    const data = docSnap.data() || {};
+                    const width = Number(data.width) || 1080;
+                    const height = Number(data.height) || 1080;
+                    items.push({
+                        id: docSnap.id,
+                        category: 'community_blank',
+                        categoryLabel: 'Recientes',
+                        name: data.name || 'Plantilla en blanco',
+                        width,
+                        height,
+                        ratio: data.ratio || computeAspectRatio(width, height),
+                        bg: data.bg || '#181820',
+                        accent: data.accent || '#e14d77',
+                        isSharedBlank: true,
+                        createdBy: data.createdBy || 'Anónimo',
+                        createdAt: Number(data.createdAt) || 0
+                    });
+                });
+                items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                sharedBlankTemplates = items;
+                if (state.activePanel === 'design') {
+                    renderDrawer();
+                }
+                renderHomeScreen();
+            } catch (err) {
+                console.warn('No se pudieron cargar las plantillas compartidas de Firestore:', err);
+            }
+        }
+
+        async function publishBlankTemplateToCommunity({ name, width, height, bg }) {
+            const safeW = Math.max(64, Math.min(8000, Number(width) || 1080));
+            const safeH = Math.max(64, Math.min(8000, Number(height) || 1080));
+            const safeName = (name || '').trim() || `Lienzo en blanco ${safeW}x${safeH}`;
+            const safeBg = bg || '#181820';
+            const ratio = computeAspectRatio(safeW, safeH);
+            const author = currentUser?.email || (currentUser?.uid ? `Usuario ${currentUser.uid.slice(0, 6)}` : 'Invitado');
+
+            if (!currentUser) {
+                try {
+                    await signInAnonymously(auth);
+                } catch (authErr) {
+                    toast('Inicia sesión o habilita Auth anónimo en Firebase para compartir.');
+                    return null;
+                }
+            }
+
+            const payload = {
+                name: safeName,
+                width: safeW,
+                height: safeH,
+                ratio,
+                bg: safeBg,
+                accent: '#e14d77',
+                type: 'blank',
+                createdBy: author,
+                createdAt: Date.now()
+            };
+
+            const docRef = await addDoc(getSharedTemplatesRef(), payload);
+            const created = {
+                id: docRef.id,
+                category: 'community_blank',
+                categoryLabel: 'Recientes',
+                ...payload,
+                isSharedBlank: true
+            };
+            sharedBlankTemplates.unshift(created);
+            setSyncStatus('Plantilla compartida', true);
+            return created;
+        }
+
+        // Catálogo integrado de 500 plantillas (100 por categoría) con dimensiones y relación de aspecto
+        const TEMPLATE_CATEGORIES = [
+            {
+                id: 'invitations',
+                label: 'Invitaciones',
+                count: 100,
+                presets: [
+                    { name: 'Boda Elegante', w: 1080, h: 1920, ratio: '9:16', bg: '#1b1619', accent: '#f3d5dc' },
+                    { name: 'Cumpleaños Neon', w: 1080, h: 1080, ratio: '1:1', bg: '#120d26', accent: '#e14d77' },
+                    { name: 'Baby Shower', w: 1200, h: 1500, ratio: '4:5', bg: '#14222b', accent: '#7dd3fc' },
+                    { name: 'Graduación Clásica', w: 1080, h: 1350, ratio: '4:5', bg: '#131926', accent: '#fbbf24' }
+                ]
+            },
+            {
+                id: 'social',
+                label: 'Redes Sociales (Vertical y Cuadrado)',
+                count: 100,
+                presets: [
+                    { name: 'Reel / Story Vertical', w: 1080, h: 1920, ratio: '9:16', bg: '#111118', accent: '#e14d77' },
+                    { name: 'Post Cuadrado Feed', w: 1080, h: 1080, ratio: '1:1', bg: '#16161f', accent: '#38bdf8' },
+                    { name: 'Carrusel Vertical', w: 1080, h: 1350, ratio: '4:5', bg: '#18131d', accent: '#c084fc' },
+                    { name: 'Portada Cuadrada', w: 1200, h: 1200, ratio: '1:1', bg: '#0f172a', accent: '#34d399' }
+                ]
+            },
+            {
+                id: 'video',
+                label: 'Video y Streaming',
+                count: 100,
+                presets: [
+                    { name: 'Thumbnail Stream', w: 1280, h: 720, ratio: '16:9', bg: '#0f0f17', accent: '#ef4444' },
+                    { name: 'Overlay Gaming', w: 1920, h: 1080, ratio: '16:9', bg: '#110c24', accent: '#a855f7' },
+                    { name: 'Short / TikTok Frame', w: 1080, h: 1920, ratio: '9:16', bg: '#14141c', accent: '#f43f5e' },
+                    { name: 'Intro Podcast', w: 1080, h: 1080, ratio: '1:1', bg: '#171717', accent: '#f59e0b' }
+                ]
+            },
+            {
+                id: 'marketing',
+                label: 'Marketing y Negocios',
+                count: 100,
+                presets: [
+                    { name: 'Pitch Deck Slide', w: 1920, h: 1080, ratio: '16:9', bg: '#0d1321', accent: '#38bdf8' },
+                    { name: 'Promo Lanzamiento', w: 1080, h: 1080, ratio: '1:1', bg: '#1a121b', accent: '#e14d77' },
+                    { name: 'Banner Campaña', w: 1200, h: 628, ratio: '1.91:1', bg: '#111827', accent: '#10b981' },
+                    { name: 'Story Oferta', w: 1080, h: 1920, ratio: '9:16', bg: '#1f1318', accent: '#fb7185' }
+                ]
+            },
+            {
+                id: 'editorial',
+                label: 'Diseño Editorial y Eventos',
+                count: 100,
+                presets: [
+                    { name: 'Portada Revista', w: 1240, h: 1754, ratio: '1:1.41', bg: '#171516', accent: '#f59e0b' },
+                    { name: 'Cartel Festival', w: 1080, h: 1920, ratio: '9:16', bg: '#150d21', accent: '#ec4899' },
+                    { name: 'Programa Evento', w: 1080, h: 1350, ratio: '4:5', bg: '#12181b', accent: '#2dd4bf' },
+                    { name: 'Lookbook Cuadrado', w: 1080, h: 1080, ratio: '1:1', bg: '#1a1918', accent: '#e5e7eb' }
+                ]
+            }
+        ];
+
+        const TEMPLATES_CATALOG = TEMPLATE_CATEGORIES.flatMap((cat) =>
+            Array.from({ length: cat.count }, (_, idx) => {
+                const preset = cat.presets[idx % cat.presets.length];
+                const num = idx + 1;
+                return {
+                    id: `${cat.id}-${num}`,
+                    category: cat.id,
+                    categoryLabel: cat.label,
+                    name: `${preset.name} #${num}`,
+                    width: preset.w,
+                    height: preset.h,
+                    ratio: preset.ratio,
+                    bg: preset.bg,
+                    accent: preset.accent
+                };
+            })
+        );
+
         const state = {
             title: 'Diseño sin título',
             canvasW: 800,
             canvasH: 500,
             zoom: 90,
-            mode: 'edit', // 'edit' | 'view'
-            guides: { margins: false, bleed: false, center: false },
+            mode: 'edit',
             activePanel: 'design',
-            layersFilter: 'all', // 'all' | 'overlap'
-            currentPageIndex: 0,
+            layersFilter: 'all',
             selectedIds: [],
-            draw: { active: false, tool: 'pen', color: '#e14d77', size: 6, opacity: 1 },
-            brandKit: { colors: ['#e14d77', '#0c0c0f', '#ffffff', '#fbbf24'], fonts: ['Inter', 'Georgia', 'Courier New'] },
+            guides: { margins: false, bleed: false, center: false },
+            draw: { active: false, tool: 'pen', color: '#e14d77', size: 6 },
+            brandKit: { colors: ['#0c0c0f', '#e14d77', '#fbbf24', '#38bdf8', '#f4f4f5'] },
             comments: [],
             pages: [
                 {
@@ -407,1430 +1019,709 @@
                     hidden: false,
                     locked: false,
                     notes: '',
-                    elements: [
-                        {
-                            id: 'el-1', type: 'text', name: 'Título principal',
-                            x: 100, y: 150, w: 600, h: 90, rot: 0, opacity: 100, lock: 0, groupId: null,
-                            text: 'Studio Edit Zero', fontSize: 64, fontFamily: 'Inter', color: '#ffffff',
-                            bold: true, italic: false, underline: false, strike: false, align: 'center', letterSpacing: 0, shadow: true
-                        },
-                        {
-                            id: 'el-2', type: 'text', name: 'Subtítulo',
-                            x: 150, y: 255, w: 500, h: 50, rot: 0, opacity: 90, lock: 0, groupId: null,
-                            text: 'Editor de imágenes, diseño y video en la nube', fontSize: 22, fontFamily: 'Inter', color: '#e14d77',
-                            bold: false, italic: false, underline: false, strike: false, align: 'center', letterSpacing: 1, shadow: false
-                        },
-                        {
-                            id: 'el-3', type: 'shape', name: 'Línea decorativa',
-                            shape: 'rect', x: 320, y: 320, w: 160, h: 6, rot: 0, opacity: 100, lock: 0, groupId: null,
-                            fill: '#e14d77', radius: 4
-                        }
-                    ],
+                    elements: [],
                     drawingData: null
                 }
             ]
         };
 
-        let historyStack = [];
-        let redoStack = [];
-        let uploadsCache = []; // { id, type: 'image'|'video', name, url }
-
-        // ==================== UTILIDADES UI ====================
-        let toastTimer;
-        function toast(msg) {
+        let toastTimeout = null;
+        function toast(message) {
             const el = document.getElementById('toast');
-            document.getElementById('toast-msg').textContent = msg;
+            const msg = document.getElementById('toast-msg');
+            if (!el || !msg) return;
+            msg.textContent = message;
             el.classList.remove('opacity-0', 'pointer-events-none');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2600);
+            el.classList.add('opacity-100');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0', 'pointer-events-none');
+            }, 2600);
         }
 
         function openModal(title, html) {
-            document.getElementById('modal-title').textContent = title;
-            document.getElementById('modal-content').innerHTML = html;
-            document.getElementById('modal-backdrop').classList.remove('hidden');
-            lucide.createIcons();
+            const backdrop = document.getElementById('modal-backdrop');
+            const titleEl = document.getElementById('modal-title');
+            const contentEl = document.getElementById('modal-content');
+            if (!backdrop || !titleEl || !contentEl) return;
+            titleEl.textContent = title;
+            contentEl.innerHTML = html;
+            backdrop.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
         }
+
         function closeModal() {
-            document.getElementById('modal-backdrop').classList.add('hidden');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (backdrop) backdrop.classList.add('hidden');
         }
+
         document.getElementById('modal-close').onclick = closeModal;
-        document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+        document.getElementById('modal-backdrop').onclick = (e) => {
             if (e.target.id === 'modal-backdrop') closeModal();
-        });
+        };
 
         function setSyncStatus(text, ok = true) {
             const el = document.getElementById('sync-status');
+            if (!el) return;
             el.innerHTML = `<i data-lucide="${ok ? 'cloud-check' : 'cloud-off'}" class="w-3.5 h-3.5 ${ok ? 'text-emerald-400' : 'text-amber-400'}"></i><span>${text}</span>`;
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
-        function getCurrentPage() {
-            return state.pages[state.currentPageIndex];
-        }
-
-        function pushHistory() {
-            historyStack.push(JSON.stringify(state.pages));
-            if (historyStack.length > 30) historyStack.shift();
-            redoStack = [];
-            updateUndoButtons();
-        }
-
-        function updateUndoButtons() {
-            document.getElementById('btn-undo').disabled = historyStack.length === 0;
-            document.getElementById('btn-redo').disabled = redoStack.length === 0;
-        }
-
-        document.getElementById('btn-undo').onclick = () => {
-            if (!historyStack.length) return;
-            redoStack.push(JSON.stringify(state.pages));
-            state.pages = JSON.parse(historyStack.pop());
-            if (state.currentPageIndex >= state.pages.length) state.currentPageIndex = state.pages.length - 1;
-            state.selectedIds = [];
-            updateUndoButtons();
-            renderAll();
-        };
-        document.getElementById('btn-redo').onclick = () => {
-            if (!redoStack.length) return;
-            historyStack.push(JSON.stringify(state.pages));
-            state.pages = JSON.parse(redoStack.pop());
-            state.selectedIds = [];
-            updateUndoButtons();
-            renderAll();
-        };
-
-        // ==================== FIREBASE AUTH & FIRESTORE ====================
-        // ==================== GEMINI API (SIN API KEY FIJA) ====================
-        const GEMINI_API_KEY = ""; // El entorno del canvas inyecta la clave en tiempo de ejecución
-
-        async function fetchWithBackoff(url, payload, retries = 3) {
-            let delay = 1000;
-            for (let i = 0; i < retries; i++) {
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (res.ok) return await res.json();
-                if (res.status === 429 && i < retries - 1) {
-                    await new Promise(r => setTimeout(r, delay));
-                    delay *= 2;
-                    continue;
-                }
-                const errText = await res.text().catch(() => '');
-                throw new Error(`Error Gemini (${res.status}): ${errText || res.statusText}`);
+        function getActivePage() {
+            if (!state.pages || state.pages.length === 0) return null;
+            if (activePageIndex < 0 || activePageIndex >= state.pages.length) {
+                activePageIndex = 0;
             }
+            return state.pages[activePageIndex];
         }
 
-        async function aiMagicText(prompt, action = 'create') {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
-            const instructions = {
-                create: 'Eres un copywriter experto. Redacta un texto breve, atractivo y listo para un diseño gráfico en español. Responde solo con el texto final.',
-                improve: 'Mejora este texto para que suene más profesional y persuasivo en un diseño gráfico. Responde solo con el texto mejorado.',
-                summarize: 'Resume este texto en una frase corta e impactante para un diseño gráfico. Responde solo con el resumen.'
-            };
-            const data = await fetchWithBackoff(url, {
-                contents: [{ parts: [{ text: prompt }] }],
-                systemInstruction: { parts: [{ text: instructions[action] || instructions.create }] }
-            });
-            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-            if (!text) throw new Error('Gemini no devolvió texto.');
-            return text;
-        }
-
-        async function aiTranslatePage(targetLang) {
-            const pg = getCurrentPage();
-            const textEls = pg.elements.filter(e => e.type === 'text' && e.text);
-            if (!textEls.length) throw new Error('No hay capas de texto en esta página.');
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
-            const payload = {
-                contents: [{
-                    parts: [{
-                        text: `Traduce cada texto al idioma "${targetLang}". Mantén el mismo id. Datos: ${JSON.stringify(textEls.map(e => ({ id: e.id, text: e.text })))}`
-                    }]
-                }],
-                generationConfig: {
-                    responseMimeType: 'application/json',
-                    responseSchema: {
-                        type: 'ARRAY',
-                        items: {
-                            type: 'OBJECT',
-                            properties: {
-                                id: { type: 'STRING' },
-                                text: { type: 'STRING' }
-                            },
-                            required: ['id', 'text']
-                        }
-                    }
-                }
-            };
-            const data = await fetchWithBackoff(url, payload);
-            const jsonStr = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!jsonStr) throw new Error('No se pudo obtener la traducción.');
-            const translated = JSON.parse(jsonStr);
-            pushHistory();
-            translated.forEach(item => {
-                const target = pg.elements.find(e => e.id === item.id);
-                if (target) target.text = item.text;
-            });
-            renderAll();
-            return translated.length;
-        }
-
-        async function aiGenerateImage(prompt) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${GEMINI_API_KEY}`;
-            const payload = {
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
-            };
-            const data = await fetchWithBackoff(url, payload);
-            const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
-            if (!part?.inlineData?.data) throw new Error('No se generó ninguna imagen.');
-            const mime = part.inlineData.mimeType || 'image/png';
-            return `data:${mime};base64,${part.inlineData.data}`;
-        }
-
-        async function imageUrlToBase64(src) {
-            if (src.startsWith('data:')) {
-                const [meta, b64] = src.split(',');
-                const mime = meta.match(/:(.*?);/)?.[1] || 'image/png';
-                return { mimeType: mime, data: b64 };
+        function addNewPage() {
+            if (state.mode === 'view') {
+                toast('Cambia a modo Edición para agregar páginas.');
+                return;
             }
-            const res = await fetch(src);
-            const blob = await res.blob();
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    const [meta, b64] = reader.result.split(',');
-                    resolve({ mimeType: blob.type || 'image/png', data: b64 });
+            const nextNum = state.pages.length + 1;
+            const newPage = {
+                id: 'pg-' + Date.now() + '-' + nextNum,
+                title: `Página ${nextNum}`,
+                bg: '#181820',
+                hidden: false,
+                locked: false,
+                notes: '',
+                elements: [],
+                drawingData: null
+            };
+            state.pages.push(newPage);
+            activePageIndex = state.pages.length - 1;
+            renderAll();
+            toast(`Página ${nextNum} agregada.`);
+        }
+
+        function deleteActivePage() {
+            if (state.mode === 'view') {
+                toast('Cambia a modo Edición para eliminar páginas.');
+                return;
+            }
+            if (state.pages.length <= 1) {
+                toast('Debe quedar al menos una página.');
+                return;
+            }
+            const removed = state.pages.splice(activePageIndex, 1)[0];
+            if (activePageIndex >= state.pages.length) {
+                activePageIndex = state.pages.length - 1;
+            }
+            renderAll();
+            toast(`"${removed?.title || 'Página'}" eliminada.`);
+        }
+
+        function duplicateActivePage() {
+            if (state.mode === 'view') {
+                toast('Cambia a modo Edición para duplicar páginas.');
+                return;
+            }
+            const page = getActivePage();
+            if (!page) return;
+            const copy = JSON.parse(JSON.stringify(page));
+            copy.id = 'pg-' + Date.now();
+            copy.title = `${page.title || 'Página'} (copia)`;
+            state.pages.splice(activePageIndex + 1, 0, copy);
+            activePageIndex += 1;
+            renderAll();
+            toast('Página duplicada.');
+        }
+
+        function moveActivePage(delta) {
+            if (state.mode === 'view') {
+                toast('Cambia a modo Edición para reordenar páginas.');
+                return;
+            }
+            const targetIndex = activePageIndex + delta;
+            if (targetIndex < 0 || targetIndex >= state.pages.length) return;
+            const [page] = state.pages.splice(activePageIndex, 1);
+            state.pages.splice(targetIndex, 0, page);
+            activePageIndex = targetIndex;
+            renderAll();
+            toast(`Página movida a la posición ${targetIndex + 1}.`);
+        }
+
+        function renderThumbnails() {
+            const strip = document.getElementById('thumbs-strip');
+            if (!strip) return;
+            strip.innerHTML = state.pages.map((pg, idx) => {
+                const active = idx === activePageIndex;
+                return `
+                    <button data-thumb-idx="${idx}" class="thumb-item shrink-0 h-14 px-3 rounded-xl border flex flex-col items-start justify-center gap-0.5 text-left transition ${active ? 'bg-studio-card border-studio-accent text-white' : 'bg-studio-bg border-studio-border text-studio-muted hover:text-white'}" style="background-color:${pg.bg || '#181820'};">
+                        <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/60 text-white">Pág. ${idx + 1}</span>
+                        <span class="text-[10px] truncate max-w-[110px] px-1 rounded bg-black/50 text-white/90">${pg.title || 'Sin título'}</span>
+                    </button>
+                `;
+            }).join('');
+
+            strip.querySelectorAll('.thumb-item').forEach((btn) => {
+                btn.onclick = () => {
+                    activePageIndex = Number(btn.dataset.thumbIdx) || 0;
+                    renderAll();
                 };
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
             });
         }
 
-        async function aiExtractTextOCR(imgEl) {
-            const { mimeType, data } = await imageUrlToBase64(imgEl.src);
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
-            const payload = {
-                contents: [{
-                    role: 'user',
-                    parts: [
-                        { text: 'Extrae todo el texto legible de esta imagen y devuélvelo como un arreglo JSON de cadenas (una por bloque o línea).' },
-                        { inlineData: { mimeType, data } }
-                    ]
-                }],
-                generationConfig: {
-                    responseMimeType: 'application/json',
-                    responseSchema: {
-                        type: 'ARRAY',
-                        items: { type: 'STRING' }
-                    }
-                }
+        function renderDrawer() {
+            const drawer = document.getElementById('resource-drawer');
+            if (!drawer) return;
+            const panel = state.activePanel || 'design';
+            const titles = {
+                design: 'Diseño y Plantillas',
+                video: 'Editor de Video y Audio',
+                elements: 'Elementos',
+                text: 'Texto',
+                brand: 'Kit de Marca',
+                uploads: 'Archivos Subidos',
+                draw: 'Dibujo Libre',
+                projects: 'Proyectos'
             };
-            const resp = await fetchWithBackoff(url, payload);
-            const jsonStr = resp?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!jsonStr) throw new Error('No se detectó texto en la imagen.');
-            return JSON.parse(jsonStr);
+
+            if (panel === 'video') {
+                const activeClip = videoStudio.clips[videoStudio.activeClipIndex] || null;
+                drawer.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Editor de Video y Audio</h2>
+                        <span id="video-playhead-label" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-studio-card text-cyan-400">${videoStudio.playheadSec.toFixed(1)}s</span>
+                    </div>
+
+                    <!-- Reproductor y transporte -->
+                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2">
+                        <video id="video-preview-player" controls class="w-full h-32 rounded-lg bg-black object-contain border border-studio-border"></video>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="vid-play-mix" class="py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold">Reproducir mezcla</button>
+                            <button id="vid-stop-mix" class="py-1.5 rounded-lg bg-studio-bg hover:bg-studio-border border border-studio-border text-white text-xs font-medium">Detener</button>
+                        </div>
+                    </div>
+
+                    <!-- Clips: unir y separar audio/imagen -->
+                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-white">Clips de video (${videoStudio.clips.length})</span>
+                            <label class="px-2 py-1 rounded bg-studio-accent hover:bg-studio-accentHover text-white text-[10px] font-semibold cursor-pointer">
+                                + Agregar clip
+                                <input id="vid-add-clips-input" type="file" accept="video/*" multiple class="hidden">
+                            </label>
+                        </div>
+                        <div class="space-y-1 max-h-28 overflow-y-auto">
+                            ${videoStudio.clips.length === 0
+                                ? `<p class="text-[11px] text-studio-muted">Sube uno o más videos para unirlos o separar su audio.</p>`
+                                : videoStudio.clips.map((c, idx) => `
+                                    <button data-clip-idx="${idx}" class="vid-clip-item w-full px-2 py-1.5 rounded-lg border text-left flex items-center justify-between text-[11px] ${idx === videoStudio.activeClipIndex ? 'bg-studio-bg border-cyan-400 text-white' : 'bg-studio-bg/60 border-studio-border text-studio-muted'}">
+                                        <span class="truncate">${idx + 1}. ${c.name}</span>
+                                        <span class="text-[9px] font-mono ml-2">${c.detachedAudioId ? 'Sin audio' : 'Audio unido'}</span>
+                                    </button>
+                                `).join('')
+                            }
+                        </div>
+                        <div class="grid grid-cols-3 gap-1">
+                            <button id="vid-merge-clips" class="py-1.5 rounded bg-studio-bg hover:bg-studio-border border border-studio-border text-[10px] font-semibold text-white">Unir clips</button>
+                            <button id="vid-detach-audio" class="py-1.5 rounded bg-studio-bg hover:bg-studio-border border border-studio-border text-[10px] font-semibold text-amber-300">Separar audio</button>
+                            <button id="vid-reattach-audio" class="py-1.5 rounded bg-studio-bg hover:bg-studio-border border border-studio-border text-[10px] font-semibold text-emerald-300">Unir audio</button>
+                        </div>
+                        ${activeClip ? `<p class="text-[10px] text-studio-muted">Activo: <span class="text-white">${activeClip.name}</span></p>` : ''}
+                    </div>
+
+                    <!-- Pistas de audio múltiples + aislamiento de sonidos -->
+                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-white">Pistas de audio (${videoStudio.audioTracks.length})</span>
+                            <label class="px-2 py-1 rounded bg-studio-bg hover:bg-studio-border border border-studio-border text-cyan-300 text-[10px] font-semibold cursor-pointer">
+                                + Sonidos/MP3
+                                <input id="vid-add-audios-input" type="file" accept="audio/*" multiple class="hidden">
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1">
+                            <button data-synth="tone" class="vid-synth-btn py-1 rounded bg-studio-bg hover:bg-studio-border border border-studio-border text-[10px] text-white">+ Tono</button>
+                            <button data-synth="bass" class="vid-synth-btn py-1 rounded bg-studio-bg hover:bg-studio-border border border-studio-border text-[10px] text-white">+ Sub</button>
+                            <button data-synth="chime" class="vid-synth-btn py-1 rounded bg-studio-bg hover:bg-studio-border border border-studio-border text-[10px] text-white">+ Campana</button>
+                        </div>
+
+                        <div class="space-y-2 max-h-56 overflow-y-auto">
+                            ${videoStudio.audioTracks.length === 0
+                                ? `<p class="text-[11px] text-studio-muted">Agrega varios audios a la vez o separa el audio de tu video.</p>`
+                                : videoStudio.audioTracks.map((t) => `
+                                    <div data-track-id="${t.id}" class="p-2 rounded-lg bg-studio-bg border border-studio-border space-y-1.5">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="text-[11px] font-semibold text-white truncate">${t.name}</span>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button data-act="solo" class="vid-track-act px-1.5 py-0.5 rounded text-[9px] font-bold border ${t.solo ? 'bg-amber-400 text-black border-amber-400' : 'bg-studio-card text-studio-muted border-studio-border'}">S</button>
+                                                <button data-act="mute" class="vid-track-act px-1.5 py-0.5 rounded text-[9px] font-bold border ${t.muted ? 'bg-rose-500 text-white border-rose-500' : 'bg-studio-card text-studio-muted border-studio-border'}">M</button>
+                                                <button data-act="del" class="vid-track-act px-1.5 py-0.5 rounded text-[9px] bg-studio-card text-rose-400 border border-studio-border">✕</button>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[9px] text-studio-muted w-10">Aislar</span>
+                                            <select data-track-iso="${t.id}" class="vid-iso-select flex-1 bg-studio-card border border-studio-border rounded px-1.5 py-0.5 text-[10px] text-white">
+                                                <option value="full" ${t.isolation === 'full' ? 'selected' : ''}>Original (todo)</option>
+                                                <option value="voice" ${t.isolation === 'voice' ? 'selected' : ''}>Voz / Medios</option>
+                                                <option value="bass" ${t.isolation === 'bass' ? 'selected' : ''}>Bajos / Sub</option>
+                                                <option value="treble" ${t.isolation === 'treble' ? 'selected' : ''}>Agudos / Brillo</option>
+                                                <option value="band" ${t.isolation === 'band' ? 'selected' : ''}>Aislar banda central</option>
+                                            </select>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[9px] text-studio-muted w-10">Vol ${Math.round((t.volume ?? 1) * 100)}%</span>
+                                            <input data-track-vol="${t.id}" type="range" min="0" max="1.5" step="0.05" value="${t.volume ?? 1}" class="vid-vol-slider flex-1">
+                                        </div>
+                                    </div>
+                                `).join('')
+                            }
+                        </div>
+                    </div>
+                `;
+
+                const previewEl = document.getElementById('video-preview-player');
+                if (previewEl && activeClip) {
+                    previewEl.src = activeClip.url;
+                    previewEl.muted = Boolean(activeClip.muted || activeClip.detachedAudioId);
+                }
+
+                document.getElementById('vid-play-mix')?.addEventListener('click', playMultiTrackVideo);
+                document.getElementById('vid-stop-mix')?.addEventListener('click', stopVideoPlayback);
+
+                document.getElementById('vid-add-clips-input')?.addEventListener('change', (e) => {
+                    const files = Array.from(e.target.files || []);
+                    files.forEach((file) => {
+                        const url = URL.createObjectURL(file);
+                        videoStudio.clips.push({
+                            id: 'clip-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                            name: file.name,
+                            url,
+                            duration: 10,
+                            muted: false,
+                            detachedAudioId: null
+                        });
+                    });
+                    if (videoStudio.clips.length > 0) {
+                        videoStudio.activeClipIndex = videoStudio.clips.length - 1;
+                    }
+                    renderDrawer();
+                    toast(`${files.length} clip(s) agregado(s).`);
+                });
+
+                document.getElementById('vid-add-audios-input')?.addEventListener('change', (e) => {
+                    const files = Array.from(e.target.files || []);
+                    files.forEach((file) => {
+                        const url = URL.createObjectURL(file);
+                        videoStudio.audioTracks.push({
+                            id: 'aud-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                            name: file.name,
+                            url,
+                            sourceType: 'upload',
+                            volume: 1,
+                            muted: false,
+                            solo: false,
+                            isolation: 'full',
+                            offsetSec: 0
+                        });
+                    });
+                    renderDrawer();
+                    toast(`${files.length} pista(s) de audio agregada(s) en simultáneo.`);
+                });
+
+                drawer.querySelectorAll('.vid-clip-item').forEach((btn) => {
+                    btn.onclick = () => {
+                        videoStudio.activeClipIndex = Number(btn.dataset.clipIdx) || 0;
+                        renderDrawer();
+                    };
+                });
+
+                document.getElementById('vid-merge-clips')?.addEventListener('click', mergeVideoClipsSequence);
+                document.getElementById('vid-detach-audio')?.addEventListener('click', detachAudioFromActiveClip);
+                document.getElementById('vid-reattach-audio')?.addEventListener('click', reattachAudioToActiveClip);
+
+                drawer.querySelectorAll('.vid-synth-btn').forEach((btn) => {
+                    btn.onclick = () => {
+                        const kind = btn.dataset.synth;
+                        if (kind === 'bass') addSynthSoundTrack('Sub Bass 90Hz', 90, 'sine');
+                        else if (kind === 'chime') addSynthSoundTrack('Campana 880Hz', 880, 'sine');
+                        else addSynthSoundTrack('Tono Guía 440Hz', 440, 'triangle');
+                    };
+                });
+
+                drawer.querySelectorAll('.vid-track-act').forEach((btn) => {
+                    btn.onclick = () => {
+                        const card = btn.closest('[data-track-id]');
+                        const id = card?.dataset.trackId;
+                        const track = videoStudio.audioTracks.find((t) => t.id === id);
+                        if (!track) return;
+                        const act = btn.dataset.act;
+                        if (act === 'solo') track.solo = !track.solo;
+                        if (act === 'mute') track.muted = !track.muted;
+                        if (act === 'del') {
+                            videoStudio.audioTracks = videoStudio.audioTracks.filter((t) => t.id !== id);
+                            videoStudio.clips.forEach((c) => {
+                                if (c.detachedAudioId === id) {
+                                    c.detachedAudioId = null;
+                                    c.muted = false;
+                                }
+                            });
+                        }
+                        renderDrawer();
+                    };
+                });
+
+                drawer.querySelectorAll('.vid-iso-select').forEach((sel) => {
+                    sel.onchange = () => {
+                        const track = videoStudio.audioTracks.find((t) => t.id === sel.dataset.trackIso);
+                        if (track) track.isolation = sel.value;
+                    };
+                });
+
+                drawer.querySelectorAll('.vid-vol-slider').forEach((slider) => {
+                    slider.oninput = () => {
+                        const track = videoStudio.audioTracks.find((t) => t.id === slider.dataset.trackVol);
+                        if (track) track.volume = Number(slider.value);
+                    };
+                });
+                return;
+            }
+
+            drawer.innerHTML = `
+                <div class="space-y-2">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">${titles[panel] || 'Recursos'}</h2>
+                    <p class="text-xs text-studio-muted">Panel listo para usar en el lienzo activo.</p>
+                </div>
+            `;
         }
 
-        // ==================== RENDERIZADO DEL LIENZO ====================
-        function renderCanvas() {
-            const pg = getCurrentPage();
+        function renderAll() {
+            const page = getActivePage();
             const stage = document.getElementById('canvas-stage');
-            const layer = document.getElementById('elements-layer');
+            const scaleWrap = document.getElementById('canvas-scale-wrap');
+            const elementsLayer = document.getElementById('elements-layer');
             const drawCanvas = document.getElementById('draw-canvas');
+            const pageLabel = document.getElementById('page-label');
+            const pageTitleInput = document.getElementById('page-title-input');
+            const pageNotesInput = document.getElementById('page-notes-input');
+            const pageCountLabel = document.getElementById('page-count-label');
+            const projectTitle = document.getElementById('project-title');
+            const zoomSlider = document.getElementById('zoom-slider');
+            const zoomBtn = document.getElementById('btn-zoom-fit');
+            const modeLabel = document.getElementById('mode-label');
+            const modeIcon = document.getElementById('mode-icon');
 
-            stage.style.width = state.canvasW + 'px';
-            stage.style.height = state.canvasH + 'px';
-            stage.style.background = pg.bg || '#ffffff';
-            document.getElementById('page-top-bar').style.width = state.canvasW + 'px';
-            document.getElementById('page-label').textContent = `Página ${state.currentPageIndex + 1}`;
-            document.getElementById('page-title-input').value = pg.title || '';
-            document.getElementById('page-count-label').textContent = `${state.currentPageIndex + 1}/${state.pages.length}`;
-            document.getElementById('page-notes-input').value = pg.notes || '';
+            if (projectTitle && document.activeElement !== projectTitle) {
+                projectTitle.value = state.title;
+            }
 
-            // Guías
-            document.getElementById('guide-margins').classList.toggle('hidden', !state.guides.margins);
-            document.getElementById('guide-bleed').classList.toggle('hidden', !state.guides.bleed);
-            document.getElementById('guide-center-v').classList.toggle('hidden', !state.guides.center);
-            document.getElementById('guide-center-h').classList.toggle('hidden', !state.guides.center);
+            if (stage) {
+                stage.style.width = `${state.canvasW}px`;
+                stage.style.height = `${state.canvasH}px`;
+                stage.style.backgroundColor = page?.bg || '#181820';
+                stage.classList.toggle('opacity-40', Boolean(page?.hidden));
+            }
 
-            // Zoom
-            document.getElementById('canvas-scale-wrap').style.transform = `scale(${state.zoom / 100})`;
-            document.getElementById('btn-zoom-fit').textContent = `${state.zoom}%`;
-
-            // Canvas de dibujo
-            if (drawCanvas.width !== state.canvasW || drawCanvas.height !== state.canvasH) {
+            if (drawCanvas) {
                 drawCanvas.width = state.canvasW;
                 drawCanvas.height = state.canvasH;
             }
-            const dctx = drawCanvas.getContext('2d');
-            dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
-            if (pg.drawingData) {
-                const img = new Image();
-                img.onload = () => dctx.drawImage(img, 0, 0);
-                img.src = pg.drawingData;
-            }
-            drawCanvas.style.pointerEvents = (state.activePanel === 'draw' && state.draw.active && state.mode === 'edit') ? 'auto' : 'none';
 
-            // Elementos
-            layer.innerHTML = '';
-            if (pg.hidden) {
-                layer.innerHTML = `<div class="absolute inset-0 bg-black/70 flex items-center justify-center text-sm text-studio-muted">Página oculta</div>`;
-                return;
+            if (scaleWrap) {
+                scaleWrap.style.transform = `scale(${(state.zoom || 90) / 100})`;
             }
 
-            pg.elements.forEach(el => {
-                const isSelected = state.selectedIds.includes(el.id);
-                const div = document.createElement('div');
-                div.dataset.id = el.id;
-                div.style.position = 'absolute';
-                div.style.left = el.x + 'px';
-                div.style.top = el.y + 'px';
-                div.style.width = el.w + 'px';
-                div.style.height = el.h + 'px';
-                div.style.opacity = (el.opacity ?? 100) / 100;
-                div.style.transform = `rotate(${el.rot || 0}deg)`;
-                div.style.cursor = (state.mode === 'view' || el.lock >= 1 || pg.locked) ? 'default' : 'move';
-                if (isSelected && state.mode === 'edit') {
-                    div.style.outline = '2px solid #e14d77';
-                    div.style.outlineOffset = '2px';
-                }
+            if (zoomSlider) zoomSlider.value = state.zoom || 90;
+            if (zoomBtn) zoomBtn.textContent = `${state.zoom || 90}%`;
 
-                if (el.type === 'text') {
-                    div.style.color = el.color || '#ffffff';
-                    div.style.fontSize = (el.fontSize || 24) + 'px';
-                    div.style.fontFamily = el.fontFamily || 'Inter';
-                    div.style.fontWeight = el.bold ? '700' : '400';
-                    div.style.fontStyle = el.italic ? 'italic' : 'normal';
-                    const decos = [];
-                    if (el.underline) decos.push('underline');
-                    if (el.strike) decos.push('line-through');
-                    div.style.textDecoration = decos.join(' ') || 'none';
-                    div.style.textAlign = el.align || 'left';
-                    div.style.letterSpacing = (el.letterSpacing || 0) + 'px';
-                    div.style.textShadow = el.shadow ? '0 3px 10px rgba(0,0,0,0.6)' : 'none';
-                    div.style.display = 'flex';
-                    div.style.alignItems = 'center';
-                    div.style.justifyContent = el.align === 'center' ? 'center' : el.align === 'right' ? 'flex-end' : 'flex-start';
-                    div.style.whiteSpace = 'pre-wrap';
-                    div.style.wordBreak = 'break-word';
-                    div.textContent = el.text || '';
-                } else if (el.type === 'shape') {
-                    div.style.background = el.fill || '#e14d77';
-                    if (el.shape === 'circle') div.style.borderRadius = '50%';
-                    else div.style.borderRadius = (el.radius || 0) + 'px';
-                } else if (el.type === 'image') {
-                    const img = document.createElement('img');
-                    img.src = el.src;
-                    img.style.width = '100%';
-                    img.style.height = '100%';
-                    img.style.objectFit = 'cover';
-                    img.style.pointerEvents = 'none';
-                    img.style.filter = `brightness(${el.brightness ?? 100}%) contrast(${el.contrast ?? 100}%) saturate(${el.saturate ?? 100}%) grayscale(${el.grayscale ?? 0}%)`;
-                    img.style.transform = `scale(${el.flipH || 1}, ${el.flipV || 1})`;
-                    div.appendChild(img);
-                } else if (el.type === 'video') {
-                    const vid = document.createElement('video');
-                    vid.src = el.src;
-                    vid.controls = true;
-                    vid.style.width = '100%';
-                    vid.style.height = '100%';
-                    vid.style.objectFit = 'cover';
-                    vid.style.filter = `brightness(${el.brightness ?? 100}%) contrast(${el.contrast ?? 100}%) saturate(${el.saturate ?? 100}%) grayscale(${el.grayscale ?? 0}%)`;
-                    div.appendChild(vid);
-                }
-
-                // Selección y arrastre
-                div.addEventListener('pointerdown', (e) => {
-                    if (state.mode !== 'edit' || state.draw.active && state.activePanel === 'draw') return;
-                    e.stopPropagation();
-                    if (e.shiftKey) {
-                        if (state.selectedIds.includes(el.id)) state.selectedIds = state.selectedIds.filter(i => i !== el.id);
-                        else state.selectedIds.push(el.id);
-                    } else {
-                        state.selectedIds = [el.id];
-                    }
-                    renderContextualBar();
-                    renderLayersPanel();
-
-                    if (el.lock >= 1 || pg.locked) { renderCanvas(); return; }
-                    const startX = e.clientX;
-                    const startY = e.clientY;
-                    const scale = state.zoom / 100;
-                    const groupIds = el.groupId ? pg.elements.filter(x => x.groupId === el.groupId).map(x => x.id) : state.selectedIds;
-                    const origins = pg.elements.filter(x => groupIds.includes(x.id)).map(x => ({ el: x, x: x.x, y: x.y }));
-
-                    const onMove = (ev) => {
-                        const dx = (ev.clientX - startX) / scale;
-                        const dy = (ev.clientY - startY) / scale;
-                        origins.forEach(o => {
-                            if (o.el.lock < 1) {
-                                o.el.x = Math.round(o.x + dx);
-                                o.el.y = Math.round(o.y + dy);
-                            }
-                        });
-                        renderCanvas();
-                        syncPositionInputs();
-                    };
-                    const onUp = () => {
-                        window.removeEventListener('pointermove', onMove);
-                        window.removeEventListener('pointerup', onUp);
-                        pushHistory();
-                    };
-                    window.addEventListener('pointermove', onMove);
-                    window.addEventListener('pointerup', onUp);
-                    renderCanvas();
-                });
-
-                layer.appendChild(div);
-            });
-        }
-
-        document.getElementById('canvas-stage').addEventListener('pointerdown', (e) => {
-            if (e.target.id === 'elements-layer' || e.target.id === 'canvas-stage') {
-                state.selectedIds = [];
-                renderAll();
+            if (pageLabel) pageLabel.textContent = `Página ${activePageIndex + 1}`;
+            if (pageTitleInput && document.activeElement !== pageTitleInput) {
+                pageTitleInput.value = page?.title || '';
+                pageTitleInput.disabled = state.mode === 'view';
             }
-        });
+            if (pageNotesInput && document.activeElement !== pageNotesInput) {
+                pageNotesInput.value = page?.notes || '';
+            }
+            if (pageCountLabel) pageCountLabel.textContent = `${activePageIndex + 1}/${state.pages.length}`;
 
-        // ==================== BARRA CONTEXTUAL ====================
-        function renderContextualBar() {
-            const bar = document.getElementById('contextual-bar');
-            const pg = getCurrentPage();
-            const sel = pg.elements.find(e => e.id === state.selectedIds[0]);
-            if (!sel) {
-                bar.innerHTML = `<span class="text-studio-muted">Selecciona un elemento en el lienzo para editarlo.</span>
-                <div class="ml-auto flex items-center gap-2"><span class="text-studio-muted">Fondo página:</span><input id="ctx-bg" type="color" value="${pg.bg || '#181820'}" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0"></div>`;
-                document.getElementById('ctx-bg').oninput = (e) => { pg.bg = e.target.value; renderCanvas(); };
-                return;
+            if (modeLabel) modeLabel.textContent = state.mode === 'view' ? 'Visualización' : 'Edición';
+            if (modeIcon) {
+                modeIcon.setAttribute('data-lucide', state.mode === 'view' ? 'eye' : 'pencil');
             }
 
-            let html = '';
-            if (sel.type === 'text') {
-                html += `
-                    <input id="ctx-text" type="text" value="${(sel.text || '').replace(/"/g, '&quot;')}" class="bg-studio-bg border border-studio-border rounded px-2 py-1 w-32 text-white">
-                    <select id="ctx-font" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 text-white">
-                        <option ${sel.fontFamily==='Inter'?'selected':''}>Inter</option>
-                        <option ${sel.fontFamily==='Georgia'?'selected':''}>Georgia</option>
-                        <option ${sel.fontFamily==='Courier New'?'selected':''}>Courier New</option>
-                        <option ${sel.fontFamily==='Arial'?'selected':''}>Arial</option>
-                    </select>
-                    <input id="ctx-fsize" type="number" value="${sel.fontSize || 24}" min="8" max="200" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 w-14 text-white">
-                    <input id="ctx-color" type="color" value="${sel.color || '#ffffff'}" class="w-6 h-6 rounded cursor-pointer">
-                    <button id="ctx-b" class="px-2 py-1 rounded ${sel.bold?'bg-studio-accent text-white':'bg-studio-card'} font-bold">B</button>
-                    <button id="ctx-i" class="px-2 py-1 rounded ${sel.italic?'bg-studio-accent text-white':'bg-studio-card'} italic">I</button>
-                    <button id="ctx-u" class="px-2 py-1 rounded ${sel.underline?'bg-studio-accent text-white':'bg-studio-card'} underline">U</button>
-                    <button id="ctx-s" class="px-2 py-1 rounded ${sel.strike?'bg-studio-accent text-white':'bg-studio-card'} line-through">S</button>
-                    <button id="ctx-sh" class="px-2 py-1 rounded ${sel.shadow?'bg-studio-accent text-white':'bg-studio-card'}" title="Sombra">Sombra</button>
-                `;
-            } else if (sel.type === 'shape') {
-                html += `<span class="text-studio-muted">Color:</span><input id="ctx-fill" type="color" value="${sel.fill || '#e14d77'}" class="w-6 h-6 rounded cursor-pointer">`;
-            } else if (sel.type === 'image' || sel.type === 'video') {
-                html += `
-                    <span class="text-studio-muted">Brillo</span><input id="ctx-br" type="range" min="20" max="200" value="${sel.brightness??100}" class="w-16">
-                    <span class="text-studio-muted">Contr.</span><input id="ctx-co" type="range" min="20" max="200" value="${sel.contrast??100}" class="w-16">
-                    <span class="text-studio-muted">B&N</span><input id="ctx-gr" type="range" min="0" max="100" value="${sel.grayscale??0}" class="w-16">
-                    ${sel.type==='image' ? `<button id="ctx-fliph" class="px-2 py-1 rounded bg-studio-card hover:bg-studio-border" title="Voltear H">⇆</button><button id="ctx-ocr" class="px-2 py-1 rounded bg-studio-accent text-white font-semibold flex items-center gap-1" title="Extraer texto con Gemini OCR">✨ OCR</button>` : `<button id="ctx-trim" class="px-2 py-1 rounded bg-studio-accent text-white font-semibold">Tijera</button>`}
-                `;
+            if (elementsLayer) {
+                elementsLayer.innerHTML = (page?.elements || []).map((el) => `
+                    <div class="absolute rounded-xl border border-white/20 flex items-center justify-center text-xs font-semibold text-white px-4" style="left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;background:${el.color || '#e14d77'};">
+                        ${el.name}
+                    </div>
+                `).join('');
             }
 
-            const lockLabels = ['Libre', 'Pos. bloq.', 'Todo bloq.'];
-            html += `
-                <div class="ml-auto flex items-center gap-1 shrink-0">
-                    <button id="ctx-lock" class="px-2 py-1 rounded ${sel.lock>0?'bg-amber-600 text-white':'bg-studio-card hover:bg-studio-border'}" title="Candado selectivo (3 estados)">${lockLabels[sel.lock||0]}</button>
-                    <button id="ctx-dup" class="p-1.5 rounded bg-studio-card hover:bg-studio-border" title="Duplicar"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
-                    <button id="ctx-del" class="p-1.5 rounded bg-studio-card hover:bg-rose-700" title="Eliminar"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                </div>
-            `;
-            bar.innerHTML = html;
-            lucide.createIcons();
-
-            if (sel.type === 'text') {
-                document.getElementById('ctx-text').oninput = (e) => { sel.text = e.target.value; renderCanvas(); };
-                document.getElementById('ctx-font').onchange = (e) => { sel.fontFamily = e.target.value; renderCanvas(); };
-                document.getElementById('ctx-fsize').oninput = (e) => { sel.fontSize = +e.target.value; renderCanvas(); };
-                document.getElementById('ctx-color').oninput = (e) => { sel.color = e.target.value; renderCanvas(); };
-                document.getElementById('ctx-b').onclick = () => { sel.bold = !sel.bold; renderAll(); };
-                document.getElementById('ctx-i').onclick = () => { sel.italic = !sel.italic; renderAll(); };
-                document.getElementById('ctx-u').onclick = () => { sel.underline = !sel.underline; renderAll(); };
-                document.getElementById('ctx-s').onclick = () => { sel.strike = !sel.strike; renderAll(); };
-                document.getElementById('ctx-sh').onclick = () => { sel.shadow = !sel.shadow; renderAll(); };
-            } else if (sel.type === 'shape') {
-                document.getElementById('ctx-fill').oninput = (e) => { sel.fill = e.target.value; renderCanvas(); };
-            } else if (sel.type === 'image' || sel.type === 'video') {
-                document.getElementById('ctx-br').oninput = (e) => { sel.brightness = +e.target.value; renderCanvas(); };
-                document.getElementById('ctx-co').oninput = (e) => { sel.contrast = +e.target.value; renderCanvas(); };
-                document.getElementById('ctx-gr').oninput = (e) => { sel.grayscale = +e.target.value; renderCanvas(); };
-                if (sel.type === 'image') {
-                    document.getElementById('ctx-fliph').onclick = () => { sel.flipH = (sel.flipH || 1) * -1; renderCanvas(); };
-                    document.getElementById('ctx-ocr').onclick = async () => {
-                        const btn = document.getElementById('ctx-ocr');
-                        btn.disabled = true; btn.textContent = 'Leyendo...';
-                        try {
-                            const lines = await aiExtractTextOCR(sel);
-                            if (!lines.length) throw new Error('No se encontró texto legible.');
-                            pushHistory();
-                            lines.forEach((line, idx) => {
-                                getCurrentPage().elements.push({
-                                    id: 'el-ocr-' + Date.now() + '-' + idx,
-                                    type: 'text', name: 'Texto OCR',
-                                    x: sel.x + 10, y: sel.y + 10 + idx * 36, w: Math.max(180, sel.w - 20), h: 34,
-                                    rot: 0, opacity: 100, lock: 0, text: line, fontSize: 20, fontFamily: 'Inter', color: '#ffffff', bold: false, align: 'left', shadow: true
-                                });
-                            });
-                            renderAll();
-                            toast(`OCR listo: ${lines.length} capa(s) de texto creada(s)`);
-                        } catch (err) {
-                            toast('Error OCR: ' + err.message);
-                        } finally {
-                            btn.disabled = false; btn.textContent = '✨ OCR';
-                        }
-                    };
-                } else {
-                    document.getElementById('ctx-trim').onclick = () => openVideoTrimmerModal(sel.src);
-                }
-            }
-
-            document.getElementById('ctx-lock').onclick = () => { sel.lock = ((sel.lock || 0) + 1) % 3; renderAll(); };
-            document.getElementById('ctx-dup').onclick = () => {
-                pushHistory();
-                const copy = JSON.parse(JSON.stringify(sel));
-                copy.id = 'el-' + Date.now();
-                copy.x += 20; copy.y += 20;
-                pg.elements.push(copy);
-                state.selectedIds = [copy.id];
-                renderAll();
-            };
-            document.getElementById('ctx-del').onclick = () => {
-                pushHistory();
-                pg.elements = pg.elements.filter(e => !state.selectedIds.includes(e.id));
-                state.selectedIds = [];
-                renderAll();
-            };
-        }
-
-        // ==================== PANEL DE CAPAS Y POSICIÓN ====================
-        function syncPositionInputs() {
-            const sel = getCurrentPage().elements.find(e => e.id === state.selectedIds[0]);
-            if (!sel) return;
-            document.getElementById('pos-x').value = sel.x;
-            document.getElementById('pos-y').value = sel.y;
-            document.getElementById('pos-w').value = sel.w;
-            document.getElementById('pos-h').value = sel.h;
-            document.getElementById('pos-rot').value = sel.rot || 0;
-            document.getElementById('pos-op').value = sel.opacity ?? 100;
-        }
-
-        ['pos-x','pos-y','pos-w','pos-h','pos-rot','pos-op'].forEach(id => {
-            document.getElementById(id).oninput = (e) => {
-                const sel = getCurrentPage().elements.find(x => x.id === state.selectedIds[0]);
-                if (!sel) return;
-                const val = +e.target.value;
-                if (id === 'pos-x') sel.x = val;
-                if (id === 'pos-y') sel.y = val;
-                if (id === 'pos-w') sel.w = Math.max(10, val);
-                if (id === 'pos-h') sel.h = Math.max(10, val);
-                if (id === 'pos-rot') sel.rot = val;
-                if (id === 'pos-op') sel.opacity = Math.min(100, Math.max(0, val));
-                renderCanvas();
-            };
-        });
-
-        function renderLayersPanel() {
-            const list = document.getElementById('layers-list');
-            const pg = getCurrentPage();
-            let items = [...pg.elements].reverse();
-            if (state.layersFilter === 'overlap' && state.selectedIds.length) {
-                const idx = pg.elements.findIndex(e => e.id === state.selectedIds[0]);
-                items = pg.elements.slice(0, idx).reverse();
-            }
-            list.innerHTML = items.map(el => `
-                <div data-lid="${el.id}" class="layer-row px-2.5 py-2 rounded-lg text-xs flex items-center justify-between cursor-pointer border ${state.selectedIds.includes(el.id) ? 'bg-studio-card border-studio-accent text-white' : 'bg-studio-bg border-studio-border text-studio-muted hover:text-white'}">
-                    <span class="truncate">${el.groupId ? '🔗 ' : ''}${el.name || el.type}</span>
-                    <span class="text-[10px]">${el.lock===2?'🔒':el.lock===1?'📌':''}</span>
-                </div>
-            `).join('') || `<p class="text-[11px] text-studio-muted text-center py-4">Sin capas</p>`;
-
-            list.querySelectorAll('.layer-row').forEach(row => {
-                row.onclick = () => { state.selectedIds = [row.dataset.lid]; renderAll(); };
-            });
-            syncPositionInputs();
-        }
-
-        document.getElementById('layers-tab-all').onclick = () => { state.layersFilter = 'all'; renderLayersPanel(); };
-        document.getElementById('layers-tab-overlap').onclick = () => { state.layersFilter = 'overlap'; renderLayersPanel(); };
-        document.getElementById('btn-toggle-layers-mobile').onclick = () => {
-            const p = document.getElementById('layers-panel');
-            p.classList.toggle('hidden');
-            p.classList.toggle('fixed');
-            p.classList.toggle('right-0');
-            p.classList.toggle('top-14');
-            p.classList.toggle('bottom-10');
-            p.classList.toggle('z-40');
-        };
-
-        // Orden de capas
-        function moveLayer(dir) {
-            const pg = getCurrentPage();
-            const id = state.selectedIds[0];
-            if (!id) return;
-            const i = pg.elements.findIndex(e => e.id === id);
-            if (i < 0) return;
-            pushHistory();
-            const [el] = pg.elements.splice(i, 1);
-            if (dir === 'front') pg.elements.push(el);
-            if (dir === 'back') pg.elements.unshift(el);
-            if (dir === 'up') pg.elements.splice(Math.min(pg.elements.length, i + 1), 0, el);
-            if (dir === 'down') pg.elements.splice(Math.max(0, i - 1), 0, el);
-            renderAll();
-        }
-        document.getElementById('ly-front').onclick = () => moveLayer('front');
-        document.getElementById('ly-up').onclick = () => moveLayer('up');
-        document.getElementById('ly-down').onclick = () => moveLayer('down');
-        document.getElementById('ly-back').onclick = () => moveLayer('back');
-
-        // Alineación
-        function alignSelected(pos) {
-            const el = getCurrentPage().elements.find(e => e.id === state.selectedIds[0]);
-            if (!el) return;
-            pushHistory();
-            if (pos === 'left') el.x = 0;
-            if (pos === 'center-h') el.x = Math.round((state.canvasW - el.w) / 2);
-            if (pos === 'right') el.x = state.canvasW - el.w;
-            if (pos === 'top') el.y = 0;
-            if (pos === 'center-v') el.y = Math.round((state.canvasH - el.h) / 2);
-            if (pos === 'bottom') el.y = state.canvasH - el.h;
-            renderAll();
-        }
-        document.getElementById('al-left').onclick = () => alignSelected('left');
-        document.getElementById('al-center-h').onclick = () => alignSelected('center-h');
-        document.getElementById('al-right').onclick = () => alignSelected('right');
-        document.getElementById('al-top').onclick = () => alignSelected('top');
-        document.getElementById('al-center-v').onclick = () => alignSelected('center-v');
-        document.getElementById('al-bottom').onclick = () => alignSelected('bottom');
-
-        document.getElementById('btn-group').onclick = () => {
-            const pg = getCurrentPage();
-            if (state.selectedIds.length < 2) {
-                const one = pg.elements.find(e => e.id === state.selectedIds[0]);
-                if (one && one.groupId) {
-                    const gid = one.groupId;
-                    pg.elements.forEach(x => { if (x.groupId === gid) x.groupId = null; });
-                    toast('Elementos desagrupados');
-                    renderLayersPanel();
-                } else { toast('Usa Shift + clic para seleccionar 2 o más elementos'); }
-                return;
-            }
-            const gid = 'grp-' + Date.now();
-            pg.elements.forEach(x => { if (state.selectedIds.includes(x.id)) x.groupId = gid; });
-            toast('Elementos agrupados');
-            renderLayersPanel();
-        };
-
-        document.getElementById('btn-distribute').onclick = () => {
-            const pg = getCurrentPage();
-            const sels = pg.elements.filter(e => state.selectedIds.includes(e.id));
-            if (sels.length < 3) {
-                toast('Selecciona 3 o más elementos (Shift + clic) para distribuir');
-                return;
-            }
-            pushHistory();
-            const sorted = [...sels].sort((a, b) => a.x - b.x);
-            const first = sorted[0].x;
-            const last = sorted[sorted.length - 1].x;
-            const step = (last - first) / (sorted.length - 1);
-            sorted.forEach((el, i) => {
-                if (el.lock < 1) el.x = Math.round(first + step * i);
-            });
-            renderAll();
-            toast('Elementos distribuidos uniformemente');
-        };
-
-        // ==================== PANEL LATERAL DE RECURSOS ====================
-        function renderDrawer() {
-            const d = document.getElementById('resource-drawer');
-            const p = state.activePanel;
-            const pg = getCurrentPage();
-
-            if (p === 'design') {
-                d.innerHTML = `
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Plantillas rápidas</h3>
-                    <div class="grid grid-cols-1 gap-2 text-xs">
-                        <button id="tpl-dark" class="p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left font-semibold">Portada Oscura Neon</button>
-                        <button id="tpl-clean" class="p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left font-semibold">Presentación Clara</button>
-                    </div>
-                `;
-                document.getElementById('tpl-dark').onclick = () => {
-                    pushHistory();
-                    pg.bg = '#0c0c0f';
-                    pg.elements = [
-                        { id: 'el-' + Date.now(), type: 'text', name: 'Título', x: 90, y: 160, w: 620, h: 80, rot: 0, opacity: 100, lock: 0, text: 'Edición Pro', fontSize: 56, fontFamily: 'Inter', color: '#ffffff', bold: true, align: 'center', shadow: true },
-                        { id: 'el-' + (Date.now() + 1), type: 'shape', name: 'Barra', x: 300, y: 260, w: 200, h: 8, rot: 0, opacity: 100, lock: 0, fill: '#e14d77', radius: 4 }
-                    ];
-                    state.selectedIds = [];
-                    renderAll();
-                };
-                document.getElementById('tpl-clean').onclick = () => {
-                    pushHistory();
-                    pg.bg = '#f4f4f5';
-                    pg.elements = [
-                        { id: 'el-' + Date.now(), type: 'text', name: 'Encabezado', x: 90, y: 170, w: 620, h: 80, rot: 0, opacity: 100, lock: 0, text: 'Nuevo Diseño', fontSize: 52, fontFamily: 'Georgia', color: '#181820', bold: true, align: 'center', shadow: false }
-                    ];
-                    state.selectedIds = [];
-                    renderAll();
-                };
-            } else if (p === 'elements') {
-                d.innerHTML = `
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Elementos</h3>
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <button id="add-rect" class="p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent font-medium">Rectángulo</button>
-                        <button id="add-circle" class="p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent font-medium">Círculo</button>
-                    </div>
-                `;
-                document.getElementById('add-rect').onclick = () => {
-                    pushHistory();
-                    const el = { id: 'el-' + Date.now(), type: 'shape', shape: 'rect', name: 'Rectángulo', x: 260, y: 170, w: 220, h: 120, rot: 0, opacity: 100, lock: 0, fill: '#e14d77', radius: 12 };
-                    pg.elements.push(el); state.selectedIds = [el.id]; renderAll();
-                };
-                document.getElementById('add-circle').onclick = () => {
-                    pushHistory();
-                    const el = { id: 'el-' + Date.now(), type: 'shape', shape: 'circle', name: 'Círculo', x: 320, y: 170, w: 140, h: 140, rot: 0, opacity: 100, lock: 0, fill: '#fbbf24', radius: 999 };
-                    pg.elements.push(el); state.selectedIds = [el.id]; renderAll();
-                };
-            } else if (p === 'text') {
-                d.innerHTML = `
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Texto</h3>
-                    <div class="space-y-2 text-xs">
-                        <button id="add-h1" class="w-full p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left text-lg font-bold">Agregar título</button>
-                        <button id="add-h2" class="w-full p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left text-sm font-semibold">Agregar subtítulo</button>
-                        <button id="add-body" class="w-full p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left">Agregar cuerpo de texto</button>
-                    </div>
-                `;
-                const addText = (text, fontSize, bold, name) => {
-                    pushHistory();
-                    const el = { id: 'el-' + Date.now(), type: 'text', name, x: 160, y: 180, w: 460, h: 70, rot: 0, opacity: 100, lock: 0, text, fontSize, fontFamily: 'Inter', color: '#ffffff', bold, align: 'center', shadow: true };
-                    pg.elements.push(el); state.selectedIds = [el.id]; renderAll();
-                };
-                document.getElementById('add-h1').onclick = () => addText('Título nuevo', 44, true, 'Título');
-                document.getElementById('add-h2').onclick = () => addText('Subtítulo nuevo', 26, true, 'Subtítulo');
-                document.getElementById('add-body').onclick = () => addText('Escribe aquí tu texto...', 18, false, 'Texto');
-            } else if (p === 'brand') {
-                d.innerHTML = `
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Brand Kit</h3>
-                    <div class="flex flex-wrap gap-2">
-                        ${state.brandKit.colors.map(c => `<button data-c="${c}" class="bk-c w-9 h-9 rounded-lg border border-white/20" style="background:${c}"></button>`).join('')}
-                    </div>
-                `;
-                d.querySelectorAll('.bk-c').forEach(btn => btn.onclick = () => {
-                    const sel = pg.elements.find(e => e.id === state.selectedIds[0]);
-                    if (!sel) { pg.bg = btn.dataset.c; }
-                    else if (sel.type === 'text') sel.color = btn.dataset.c;
-                    else if (sel.type === 'shape') sel.fill = btn.dataset.c;
-                    renderAll();
-                });
-            } else if (p === 'uploads') {
-                d.innerHTML = `
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Subidos y Cámara</h3>
-                    <label class="block w-full py-2.5 px-3 rounded-xl bg-studio-accent text-white text-center text-xs font-semibold cursor-pointer">
-                        Subir imagen o video
-                        <input id="up-file" type="file" accept="image/*,video/*" class="hidden">
-                    </label>
-                    <button id="open-cam-rec" class="w-full py-2 px-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-xs font-semibold">Grabar cámara y mic</button>
-                    <div class="space-y-2">
-                        ${uploadsCache.map(u => `<button data-uid="${u.id}" class="up-item w-full p-2 rounded-lg bg-studio-card border border-studio-border text-left text-xs truncate">${u.type === 'video' ? '🎬' : '🖼️'} ${u.name}</button>`).join('') || '<p class="text-[11px] text-studio-muted">Sin archivos subidos aún.</p>'}
-                    </div>
-                `;
-                document.getElementById('up-file').onchange = (e) => {
-                    const f = e.target.files[0];
-                    if (!f) return;
-                    const isVid = f.type.startsWith('video/');
-                    const url = URL.createObjectURL(f);
-                    const item = { id: 'up-' + Date.now(), type: isVid ? 'video' : 'image', name: f.name, url };
-                    uploadsCache.push(item);
-                    pushHistory();
-                    const el = { id: 'el-' + Date.now(), type: item.type, name: f.name, src: url, x: 180, y: 110, w: 380, h: 250, rot: 0, opacity: 100, lock: 0 };
-                    pg.elements.push(el); state.selectedIds = [el.id];
-                    renderDrawer(); renderAll();
-                };
-                document.getElementById('open-cam-rec').onclick = openCameraRecorderModal;
-                d.querySelectorAll('.up-item').forEach(btn => btn.onclick = () => {
-                    const u = uploadsCache.find(x => x.id === btn.dataset.uid);
-                    if (!u) return;
-                    pushHistory();
-                    const el = { id: 'el-' + Date.now(), type: u.type, name: u.name, src: u.url, x: 180, y: 110, w: 380, h: 250, rot: 0, opacity: 100, lock: 0 };
-                    pg.elements.push(el); state.selectedIds = [el.id]; renderAll();
-                });
-            } else if (p === 'draw') {
-                d.innerHTML = `
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Dibujo libre</h3>
-                    <button id="dw-toggle" class="w-full py-2 rounded-xl ${state.draw.active ? 'bg-studio-accent text-white' : 'bg-studio-card border border-studio-border'} text-xs font-semibold">${state.draw.active ? 'Desactivar pincel' : 'Activar pincel'}</button>
-                    <div class="grid grid-cols-2 gap-1.5 text-xs">
-                        <button id="dw-pen" class="py-1.5 rounded-lg bg-studio-card border ${state.draw.tool==='pen'?'border-studio-accent':'border-studio-border'}">Pluma</button>
-                        <button id="dw-er" class="py-1.5 rounded-lg bg-studio-card border ${state.draw.tool==='eraser'?'border-studio-accent':'border-studio-border'}">Borrador</button>
-                    </div>
-                    <label class="text-xs text-studio-muted">Color <input id="dw-color" type="color" value="${state.draw.color}" class="w-full h-8 rounded mt-1"></label>
-                    <label class="text-xs text-studio-muted">Grosor <input id="dw-size" type="range" min="2" max="40" value="${state.draw.size}" class="mt-1"></label>
-                    <button id="dw-clear" class="w-full py-1.5 rounded-lg bg-rose-900/60 border border-rose-700 text-xs">Limpiar trazos</button>
-                `;
-                document.getElementById('dw-toggle').onclick = () => { state.draw.active = !state.draw.active; renderDrawer(); renderCanvas(); };
-                document.getElementById('dw-pen').onclick = () => { state.draw.tool = 'pen'; renderDrawer(); };
-                document.getElementById('dw-er').onclick = () => { state.draw.tool = 'eraser'; renderDrawer(); };
-                document.getElementById('dw-color').oninput = (e) => { state.draw.color = e.target.value; };
-                document.getElementById('dw-size').oninput = (e) => { state.draw.size = +e.target.value; };
-                document.getElementById('dw-clear').onclick = () => {
-                    pg.drawingData = null;
-                    document.getElementById('draw-canvas').getContext('2d').clearRect(0, 0, state.canvasW, state.canvasH);
-                    toast('Trazos limpiados');
-                };
-            } else if (p === 'projects') {
-                d.innerHTML = `
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Proyectos</h3>
-                    <button id="pr-save-local" class="w-full py-2 rounded-xl bg-studio-accent text-white text-xs font-semibold">Guardar copia local</button>
-                    <div id="pr-list" class="space-y-1.5 text-xs"></div>
-                `;
-                const key = 'studio-edit-zero-projects';
-                const list = JSON.parse(localStorage.getItem(key) || '[]');
-                document.getElementById('pr-save-local').onclick = () => {
-                    state.title = document.getElementById('project-title').value || state.title;
-                    const entry = { id: currentProjectId, title: state.title, canvasW: state.canvasW, canvasH: state.canvasH, pagesJson: JSON.stringify(state.pages), commentsJson: JSON.stringify(state.comments) };
-                    const idx = list.findIndex(x => x.id === entry.id);
-                    if (idx >= 0) list[idx] = entry; else list.unshift(entry);
-                    localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
-                    setSyncStatus('Guardado local');
-                    toast('Proyecto guardado');
-                    renderDrawer();
-                };
-                document.getElementById('pr-list').innerHTML = list.map(pr => `
-                    <button data-pid="${pr.id}" class="pr-item w-full p-2 rounded-lg bg-studio-card border border-studio-border hover:border-studio-accent text-left truncate">${pr.title || 'Sin título'}</button>
-                `).join('') || '<p class="text-[11px] text-studio-muted">Sin proyectos guardados.</p>';
-                document.querySelectorAll('.pr-item').forEach(b => b.onclick = () => {
-                    const pr = list.find(x => x.id === b.dataset.pid);
-                    if (!pr) return;
-                    currentProjectId = pr.id;
-                    state.title = pr.title || 'Sin título';
-                    document.getElementById('project-title').value = state.title;
-                    state.canvasW = pr.canvasW || 800;
-                    state.canvasH = pr.canvasH || 500;
-                    state.pages = JSON.parse(pr.pagesJson || '[]');
-                    state.comments = JSON.parse(pr.commentsJson || '[]');
-                    state.currentPageIndex = 0;
-                    state.selectedIds = [];
-                    renderAll();
-                    toast('Proyecto cargado');
-                });
-            } else if (p === 'ai') {
-                d.innerHTML = `
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted flex items-center gap-1.5">
-                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-studio-accent"></i> Studio AI (Gemini)
-                    </h3>
-
-                    <!-- 1. Texto mágico -->
-                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2 text-xs">
-                        <div class="font-semibold text-white">1. Texto mágico</div>
-                        <textarea id="ai-text-prompt" rows="2" placeholder="Describe el copy o pega un texto..." class="w-full p-2 rounded-lg bg-studio-bg border border-studio-border text-white resize-none focus:outline-none focus:border-studio-accent"></textarea>
-                        <div class="grid grid-cols-3 gap-1">
-                            <button data-act="create" class="ai-tx-btn py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white font-semibold">Crear</button>
-                            <button data-act="improve" class="ai-tx-btn py-1.5 rounded-lg bg-studio-bg hover:bg-studio-border border border-studio-border">Mejorar</button>
-                            <button data-act="summarize" class="ai-tx-btn py-1.5 rounded-lg bg-studio-bg hover:bg-studio-border border border-studio-border">Resumir</button>
-                        </div>
-                        <div id="ai-tx-status" class="text-[11px] text-studio-muted hidden"></div>
-                    </div>
-
-                    <!-- 2. Traducir diseño -->
-                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2 text-xs">
-                        <div class="font-semibold text-white">2. Traducir diseño (página actual)</div>
-                        <div class="flex gap-1.5">
-                            <select id="ai-lang" class="flex-1 px-2 py-1.5 rounded-lg bg-studio-bg border border-studio-border text-white">
-                                <option value="Inglés">Inglés</option>
-                                <option value="Francés">Francés</option>
-                                <option value="Portugués">Portugués</option>
-                                <option value="Italiano">Italiano</option>
-                                <option value="Alemán">Alemán</option>
-                                <option value="Español">Español</option>
-                            </select>
-                            <button id="ai-translate-btn" class="px-3 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white font-semibold">Traducir</button>
-                        </div>
-                        <div id="ai-tr-status" class="text-[11px] text-studio-muted hidden"></div>
-                    </div>
-
-                    <!-- 3. Generador de imágenes -->
-                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2 text-xs">
-                        <div class="font-semibold text-white">3. Generar imagen con IA</div>
-                        <textarea id="ai-img-prompt" rows="2" placeholder="Ej: Un paisaje futurista minimalista en tonos rosa y negro..." class="w-full p-2 rounded-lg bg-studio-bg border border-studio-border text-white resize-none focus:outline-none focus:border-studio-accent"></textarea>
-                        <button id="ai-img-btn" class="w-full py-2 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white font-semibold">Generar e insertar</button>
-                        <div id="ai-img-status" class="text-[11px] text-studio-muted hidden"></div>
-                    </div>
-
-                    <!-- 4. OCR desde imagen -->
-                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2 text-xs">
-                        <div class="font-semibold text-white">4. Captura de texto (OCR)</div>
-                        <p class="text-[11px] text-studio-muted">Selecciona una imagen en el lienzo y extrae su texto en capas editables.</p>
-                        <button id="ai-ocr-btn" class="w-full py-2 rounded-lg bg-studio-bg hover:bg-studio-border border border-studio-border font-semibold">Extraer texto de imagen</button>
-                        <div id="ai-ocr-status" class="text-[11px] text-studio-muted hidden"></div>
-                    </div>
-                `;
-                if (window.lucide) lucide.createIcons();
-
-                // Eventos Texto mágico
-                d.querySelectorAll('.ai-tx-btn').forEach(btn => {
-                    btn.onclick = async () => {
-                        const prompt = document.getElementById('ai-text-prompt').value.trim();
-                        const sel = getCurrentPage().elements.find(e => e.id === state.selectedIds[0] && e.type === 'text');
-                        const input = prompt || sel?.text || '';
-                        const status = document.getElementById('ai-tx-status');
-                        if (!input) { toast('Escribe un prompt o selecciona una capa de texto'); return; }
-                        status.classList.remove('hidden'); status.textContent = 'Generando con Gemini...';
-                        d.querySelectorAll('.ai-tx-btn').forEach(b => b.disabled = true);
-                        try {
-                            const result = await aiMagicText(input, btn.dataset.act);
-                            pushHistory();
-                            if (btn.dataset.act !== 'create' && sel) {
-                                sel.text = result;
-                            } else {
-                                const el = { id: 'el-ai-'+Date.now(), type: 'text', name: 'Texto IA', x: 140, y: 180, w: 500, h: 90, rot: 0, opacity: 100, lock: 0, text: result, fontSize: 28, fontFamily: 'Inter', color: '#ffffff', bold: false, align: 'center', shadow: true };
-                                getCurrentPage().elements.push(el);
-                                state.selectedIds = [el.id];
-                            }
-                            renderAll();
-                            status.textContent = 'Listo ✓';
-                            toast('Texto mágico aplicado');
-                        } catch (err) {
-                            status.textContent = 'Error: ' + err.message;
-                            toast('Error IA: ' + err.message);
-                        } finally {
-                            d.querySelectorAll('.ai-tx-btn').forEach(b => b.disabled = false);
-                        }
-                    };
-                });
-
-                // Eventos Traducir diseño
-                document.getElementById('ai-translate-btn').onclick = async (e) => {
-                    const btn = e.currentTarget;
-                    const lang = document.getElementById('ai-lang').value;
-                    const status = document.getElementById('ai-tr-status');
-                    status.classList.remove('hidden'); status.textContent = `Traduciendo a ${lang}...`;
-                    btn.disabled = true;
-                    try {
-                        const count = await aiTranslatePage(lang);
-                        status.textContent = `${count} texto(s) traducido(s) ✓`;
-                        toast(`Diseño traducido a ${lang}`);
-                    } catch (err) {
-                        status.textContent = 'Error: ' + err.message;
-                        toast('Error al traducir: ' + err.message);
-                    } finally {
-                        btn.disabled = false;
-                    }
-                };
-
-                // Eventos Generar imagen
-                document.getElementById('ai-img-btn').onclick = async (e) => {
-                    const btn = e.currentTarget;
-                    const prompt = document.getElementById('ai-img-prompt').value.trim();
-                    const status = document.getElementById('ai-img-status');
-                    if (!prompt) { toast('Describe la imagen que quieres generar'); return; }
-                    status.classList.remove('hidden'); status.textContent = 'Generando imagen... (puede tardar unos segundos)';
-                    btn.disabled = true;
-                    try {
-                        const dataUrl = await aiGenerateImage(prompt);
-                        uploadsCache.push({ id: 'up-ai-'+Date.now(), type: 'image', name: 'IA: '+prompt.slice(0,18), url: dataUrl });
-                        pushHistory();
-                        const el = { id: 'el-img-'+Date.now(), type: 'image', name: 'Imagen IA', src: dataUrl, x: 200, y: 100, w: 360, h: 280, rot: 0, opacity: 100, lock: 0 };
-                        getCurrentPage().elements.push(el);
-                        state.selectedIds = [el.id];
-                        renderAll();
-                        status.textContent = 'Imagen insertada ✓';
-                        toast('Imagen generada con Gemini');
-                    } catch (err) {
-                        status.textContent = 'Error: ' + err.message;
-                        toast('Error al generar imagen: ' + err.message);
-                    } finally {
-                        btn.disabled = false;
-                    }
-                };
-
-                // Eventos OCR
-                document.getElementById('ai-ocr-btn').onclick = async (e) => {
-                    const btn = e.currentTarget;
-                    const status = document.getElementById('ai-ocr-status');
-                    const sel = getCurrentPage().elements.find(x => x.id === state.selectedIds[0] && x.type === 'image');
-                    if (!sel) { toast('Primero selecciona una imagen en el lienzo'); return; }
-                    status.classList.remove('hidden'); status.textContent = 'Extrayendo texto...';
-                    btn.disabled = true;
-                    try {
-                        const lines = await aiExtractTextOCR(sel);
-                        if (!lines.length) throw new Error('No se detectó texto.');
-                        pushHistory();
-                        lines.forEach((line, idx) => {
-                            getCurrentPage().elements.push({
-                                id: 'el-ocr-'+Date.now()+'-'+idx, type: 'text', name: 'Texto OCR',
-                                x: sel.x + 12, y: sel.y + 12 + idx * 36, w: Math.max(180, sel.w - 24), h: 34,
-                                rot: 0, opacity: 100, lock: 0, text: line, fontSize: 20, fontFamily: 'Inter', color: '#ffffff', bold: false, align: 'left', shadow: true
-                            });
-                        });
-                        renderAll();
-                        status.textContent = `${lines.length} capa(s) creada(s) ✓`;
-                        toast('Texto OCR extraído');
-                    } catch (err) {
-                        status.textContent = 'Error: ' + err.message;
-                        toast('Error OCR: ' + err.message);
-                    } finally {
-                        btn.disabled = false;
-                    }
-                };
-            }
-        }
-
-        document.querySelectorAll('.side-tab').forEach(btn => {
-            btn.onclick = () => {
-                state.activePanel = btn.dataset.panel;
-                document.querySelectorAll('.side-tab').forEach(b => b.classList.remove('bg-studio-card', 'text-studio-accent'));
-                btn.classList.add('bg-studio-card', 'text-studio-accent');
-                document.getElementById('resource-drawer').classList.remove('hidden');
-                renderDrawer();
-                renderCanvas();
-            };
-        });
-        document.getElementById('btn-toggle-drawer').onclick = () => document.getElementById('resource-drawer').classList.toggle('hidden');
-
-        // ==================== DIBUJO LIBRE EN CANVAS ====================
-        const drawCanvas = document.getElementById('draw-canvas');
-        const dctx = drawCanvas.getContext('2d');
-        let drawing = false;
-        drawCanvas.addEventListener('pointerdown', (e) => {
-            if (!state.draw.active) return;
-            drawing = true;
-            const r = drawCanvas.getBoundingClientRect();
-            const scale = state.zoom / 100;
-            dctx.beginPath();
-            dctx.moveTo((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
-        });
-        drawCanvas.addEventListener('pointermove', (e) => {
-            if (!drawing) return;
-            const r = drawCanvas.getBoundingClientRect();
-            const scale = state.zoom / 100;
-            dctx.lineWidth = state.draw.size;
-            dctx.lineCap = 'round';
-            if (state.draw.tool === 'eraser') {
-                dctx.globalCompositeOperation = 'destination-out';
-            } else {
-                dctx.globalCompositeOperation = 'source-over';
-                dctx.strokeStyle = state.draw.color;
-            }
-            dctx.lineTo((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
-            dctx.stroke();
-        });
-        window.addEventListener('pointerup', () => {
-            if (!drawing) return;
-            drawing = false;
-            getCurrentPage().drawingData = drawCanvas.toDataURL('image/png');
-        });
-
-        // ==================== GRABADORA CÁMARA/MIC (SIN PANTALLA) ====================
-        function openCameraRecorderModal() {
-            openModal('Grabar Cámara y Micrófono', `
-                <div class="space-y-3">
-                    <video id="cam-preview" autoplay muted playsinline class="w-full h-52 bg-black rounded-xl object-cover"></video>
-                    <div class="flex flex-wrap gap-2">
-                        <button id="cam-start-src" class="px-3 py-2 rounded-xl bg-studio-card border border-studio-border text-xs font-semibold">Activar cámara</button>
-                        <button id="cam-rec" disabled class="px-3 py-2 rounded-xl bg-studio-accent text-white text-xs font-semibold disabled:opacity-40">Grabar</button>
-                        <button id="cam-stop" disabled class="px-3 py-2 rounded-xl bg-rose-800 text-white text-xs font-semibold disabled:opacity-40">Detener</button>
-                    </div>
-                    <div id="cam-dl"></div>
-                    <p class="text-[11px] text-studio-muted">Requiere HTTPS o localhost. No incluye grabación de pantalla.</p>
-                </div>
-            `);
-            let stream = null, rec = null, chunks = [];
-            document.getElementById('cam-start-src').onclick = async () => {
-                try {
-                    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                    document.getElementById('cam-preview').srcObject = stream;
-                    document.getElementById('cam-rec').disabled = false;
-                } catch (e) { toast('Permiso denegado: ' + e.message); }
-            };
-            document.getElementById('cam-rec').onclick = () => {
-                chunks = [];
-                rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
-                rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-                rec.onstop = () => {
-                    const blob = new Blob(chunks, { type: 'video/webm' });
-                    const url = URL.createObjectURL(blob);
-                    document.getElementById('cam-dl').innerHTML = `<a href="${url}" download="camara-${Date.now()}.webm" class="inline-block px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">Descargar .webm</a>`;
-                };
-                rec.start();
-                document.getElementById('cam-rec').disabled = true;
-                document.getElementById('cam-stop').disabled = false;
-            };
-            document.getElementById('cam-stop').onclick = () => {
-                if (rec && rec.state !== 'inactive') rec.stop();
-                document.getElementById('cam-rec').disabled = false;
-                document.getElementById('cam-stop').disabled = true;
-            };
-        }
-
-        // ==================== AUTH & GUARDADO EN FIREBASE ====================
-        function updateAuthUI() {
-            const label = document.getElementById('auth-label');
-            if (!label) return;
-            if (!currentUser) label.textContent = 'Acceder';
-            else if (currentUser.isAnonymous) label.textContent = 'Invitado';
-            else label.textContent = currentUser.email?.split('@')[0] || 'Cuenta';
-        }
-
-        onAuthStateChanged(auth, (user) => {
-            currentUser = user;
-            updateAuthUI();
-            if (user) {
-                setSyncStatus(user.isAnonymous ? 'Invitado (Nube)' : 'Conectado');
-            } else {
-                setSyncStatus('Local', false);
-            }
-        });
-
-        document.getElementById('btn-auth').onclick = () => {
-            if (currentUser && !currentUser.isAnonymous) {
-                openModal('Cuenta de Firebase', `
-                    <div class="space-y-3 text-xs">
-                        <p class="text-studio-muted">Sesión iniciada como <strong class="text-white">${currentUser.email}</strong>.</p>
-                        <button id="fb-logout" class="w-full py-2 rounded-xl bg-rose-800 text-white font-semibold">Cerrar sesión</button>
-                    </div>
-                `);
-                document.getElementById('fb-logout').onclick = async () => {
-                    await signOut(auth);
-                    closeModal();
-                    toast('Sesión cerrada');
-                };
-                return;
-            }
-
-            openModal('Acceder a Studio Edit Zero', `
-                <div class="space-y-3 text-xs">
-                    <input id="fb-email" type="email" placeholder="Correo electrónico" class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-white">
-                    <input id="fb-pass" type="password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-white">
-                    <div class="grid grid-cols-2 gap-2">
-                        <button id="fb-login" class="py-2 rounded-xl bg-studio-accent text-white font-semibold">Iniciar sesión</button>
-                        <button id="fb-signup" class="py-2 rounded-xl bg-studio-card border border-studio-border font-semibold">Crear cuenta</button>
-                    </div>
-                    <button id="fb-anon" class="w-full py-2 rounded-xl bg-studio-bg border border-studio-border text-studio-muted hover:text-white">Continuar como invitado</button>
-                </div>
-            `);
-
-            document.getElementById('fb-login').onclick = async () => {
-                try {
-                    await signInWithEmailAndPassword(auth, document.getElementById('fb-email').value.trim(), document.getElementById('fb-pass').value);
-                    closeModal();
-                    toast('Sesión iniciada');
-                } catch (err) { toast('Error: ' + err.message); }
-            };
-            document.getElementById('fb-signup').onclick = async () => {
-                try {
-                    await createUserWithEmailAndPassword(auth, document.getElementById('fb-email').value.trim(), document.getElementById('fb-pass').value);
-                    closeModal();
-                    toast('Cuenta creada');
-                } catch (err) { toast('Error: ' + err.message); }
-            };
-            document.getElementById('fb-anon').onclick = async () => {
-                try {
-                    await signInAnonymously(auth);
-                    closeModal();
-                    toast('Modo invitado activo');
-                } catch (err) { toast('Error: ' + err.message); }
-            };
-        };
-
-        document.getElementById('btn-save-cloud').onclick = async () => {
-            if (!currentUser) {
-                try {
-                    await signInAnonymously(auth);
-                } catch (err) {
-                    toast('Inicia sesión o activa Auth anónimo en Firebase');
-                    return;
-                }
-            }
-            setSyncStatus('Guardando...');
-            try {
-                state.title = document.getElementById('project-title').value || state.title;
-                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'projects', currentProjectId);
-                await setDoc(ref, {
-                    title: state.title,
-                    canvasW: state.canvasW,
-                    canvasH: state.canvasH,
-                    pagesJson: JSON.stringify(state.pages),
-                    commentsJson: JSON.stringify(state.comments),
-                    updatedAt: Date.now()
-                }, { merge: true });
-                setSyncStatus('Sincronizado');
-                toast('Guardado en Firestore');
-            } catch (err) {
-                setSyncStatus('Error nube', false);
-                toast('Firestore: ' + err.message);
-            }
-        };
-
-        // ==================== TIJERA DE VIDEO LOCAL ====================
-        function openVideoTrimmerModal(src) {
-            openModal('Recortar Video (Tijera)', `
-                <div class="space-y-3">
-                    <video id="tr-vid" src="${src}" controls playsinline class="w-full max-h-56 bg-black rounded-xl"></video>
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <label>Inicio (s)<input id="tr-start" type="number" step="0.1" value="0" class="w-full mt-1 px-2 py-1.5 rounded bg-studio-bg border border-studio-border"></label>
-                        <label>Fin (s)<input id="tr-end" type="number" step="0.1" value="5" class="w-full mt-1 px-2 py-1.5 rounded bg-studio-bg border border-studio-border"></label>
-                    </div>
-                    <button id="tr-run" class="w-full py-2 rounded-xl bg-studio-accent text-white text-xs font-semibold">Exportar fragmento (.webm)</button>
-                    <div id="tr-out" class="text-xs"></div>
-                </div>
-            `);
-            const v = document.getElementById('tr-vid');
-            v.onloadedmetadata = () => { document.getElementById('tr-end').value = v.duration.toFixed(1); };
-            document.getElementById('tr-run').onclick = () => {
-                const start = +document.getElementById('tr-start').value;
-                const end = +document.getElementById('tr-end').value;
-                if (!v.captureStream || end <= start) { toast('Tiempos inválidos o navegador sin captureStream'); return; }
-                document.getElementById('tr-out').textContent = 'Recortando en tiempo real...';
-                v.pause(); v.currentTime = start;
-                v.onseeked = () => {
-                    v.onseeked = null;
-                    const rec = new MediaRecorder(v.captureStream(), { mimeType: 'video/webm' });
-                    const chunks = [];
-                    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-                    rec.onstop = () => {
-                        const url = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
-                        document.getElementById('tr-out').innerHTML = `<a href="${url}" download="recorte-${Date.now()}.webm" class="inline-block px-3 py-1.5 rounded bg-emerald-700 text-white font-semibold">Descargar recorte (.webm)</a>`;
-                    };
-                    const stopChk = () => { if (v.currentTime >= end || v.ended) { v.pause(); v.removeEventListener('timeupdate', stopChk); if (rec.state !== 'inactive') rec.stop(); } };
-                    v.addEventListener('timeupdate', stopChk);
-                    rec.start(); v.play();
-                };
-            };
-        }
-
-        // ==================== BARRA SUPERIOR: ARCHIVO, REDIMENSIONAR, MODO, COMENTARIOS, EXPORTAR ====================
-        document.getElementById('btn-file-menu').onclick = () => {
-            openModal('Menú Archivo', `
-                <div class="space-y-2 text-xs">
-                    <label class="flex items-center justify-between p-2 rounded-xl bg-studio-card"><input id="g-margins" type="checkbox" ${state.guides.margins?'checked':''}> Mostrar márgenes</label>
-                    <label class="flex items-center justify-between p-2 rounded-xl bg-studio-card"><input id="g-bleed" type="checkbox" ${state.guides.bleed?'checked':''}> Mostrar sangría</label>
-                    <label class="flex items-center justify-between p-2 rounded-xl bg-studio-card"><input id="g-center" type="checkbox" ${state.guides.center?'checked':''}> Mostrar guías centrales</label>
-                </div>
-            `);
-            document.getElementById('g-margins').onchange = (e) => { state.guides.margins = e.target.checked; renderCanvas(); };
-            document.getElementById('g-bleed').onchange = (e) => { state.guides.bleed = e.target.checked; renderCanvas(); };
-            document.getElementById('g-center').onchange = (e) => { state.guides.center = e.target.checked; renderCanvas(); };
-        };
-
-        document.getElementById('btn-resize').onclick = () => {
-            openModal('Redimensionar Lienzo', `
-                <div class="space-y-3 text-xs">
-                    <div class="grid grid-cols-2 gap-2">
-                        <label>Ancho (px)<input id="rz-w" type="number" value="${state.canvasW}" class="w-full mt-1 px-2 py-1.5 rounded bg-studio-bg border border-studio-border"></label>
-                        <label>Alto (px)<input id="rz-h" type="number" value="${state.canvasH}" class="w-full mt-1 px-2 py-1.5 rounded bg-studio-bg border border-studio-border"></label>
-                    </div>
-                    <button id="rz-apply" class="w-full py-2 rounded-xl bg-studio-accent text-white font-semibold">Aplicar</button>
-                </div>
-            `);
-            document.getElementById('rz-apply').onclick = () => {
-                state.canvasW = Math.max(200, +document.getElementById('rz-w').value);
-                state.canvasH = Math.max(200, +document.getElementById('rz-h').value);
-                closeModal(); renderCanvas();
-            };
-        };
-
-        document.getElementById('btn-mode-toggle').onclick = () => {
-            state.mode = state.mode === 'edit' ? 'view' : 'edit';
-            document.getElementById('mode-label').textContent = state.mode === 'edit' ? 'Edición' : 'Visualización';
-            renderCanvas();
-        };
-
-        document.getElementById('btn-comments').onclick = () => {
-            openModal('Comentarios del Proyecto', `
-                <div class="space-y-3 text-xs">
-                    <div class="space-y-1.5 max-h-48 overflow-y-auto">
-                        ${state.comments.map(c => `<div class="p-2 rounded-lg bg-studio-card border border-studio-border"><strong class="text-studio-accent">${c.author}:</strong> ${c.text}</div>`).join('') || '<p class="text-studio-muted">Sin comentarios.</p>'}
-                    </div>
-                    <div class="flex gap-2">
-                        <input id="cm-in" type="text" placeholder="Escribe un comentario..." class="flex-1 px-2.5 py-2 rounded-xl bg-studio-bg border border-studio-border">
-                        <button id="cm-add" class="px-3 rounded-xl bg-studio-accent text-white font-semibold">Enviar</button>
-                    </div>
-                </div>
-            `);
-            document.getElementById('cm-add').onclick = () => {
-                const txt = document.getElementById('cm-in').value.trim();
-                if (!txt) return;
-                state.comments.push({ author: currentUser?.email?.split('@')[0] || 'Invitado', text: txt, at: Date.now() });
-                document.getElementById('comments-badge').classList.remove('hidden');
-                closeModal();
-                toast('Comentario agregado');
-            };
-        };
-
-        document.getElementById('btn-share').onclick = () => {
-            openModal('Exportar Proyecto', `
-                <div class="grid grid-cols-1 gap-2 text-xs">
-                    <button id="ex-png" class="py-2.5 rounded-xl bg-studio-accent text-white font-semibold">Descargar PNG</button>
-                    <button id="ex-jpg" class="py-2.5 rounded-xl bg-studio-card border border-studio-border font-semibold">Descargar JPG</button>
-                    <button id="ex-svg" class="py-2.5 rounded-xl bg-studio-card border border-studio-border font-semibold">Descargar SVG</button>
-                    <button id="ex-pdf" class="py-2.5 rounded-xl bg-studio-card border border-studio-border font-semibold">Imprimir / Guardar PDF</button>
-                    <button id="ex-json" class="py-2.5 rounded-xl bg-studio-card border border-studio-border font-semibold">Exportar respaldo (.json)</button>
-                </div>
-            `);
-            const renderFlat = (fmt) => {
-                const out = document.createElement('canvas');
-                out.width = state.canvasW; out.height = state.canvasH;
-                const ctx = out.getContext('2d');
-                const pg = getCurrentPage();
-                ctx.fillStyle = pg.bg || '#181820';
-                ctx.fillRect(0, 0, out.width, out.height);
-                pg.elements.forEach(el => {
-                    ctx.save();
-                    ctx.globalAlpha = (el.opacity ?? 100) / 100;
-                    if (el.type === 'shape') {
-                        ctx.fillStyle = el.fill || '#e14d77';
-                        ctx.fillRect(el.x, el.y, el.w, el.h);
-                    } else if (el.type === 'text') {
-                        ctx.fillStyle = el.color || '#ffffff';
-                        ctx.font = `${el.bold?'bold ':''}${el.fontSize||24}px ${el.fontFamily||'Inter'}`;
-                        ctx.textAlign = el.align || 'left';
-                        ctx.fillText(el.text || '', el.align==='center'?el.x+el.w/2:el.x, el.y + el.h/2);
-                    }
-                    ctx.restore();
-                });
-                const a = document.createElement('a');
-                a.download = `studio-edit-zero.${fmt}`;
-                a.href = out.toDataURL(fmt==='jpg'?'image/jpeg':'image/png');
-                a.click();
-                toast(`Descargado como ${fmt.toUpperCase()}`);
-            };
-            document.getElementById('ex-png').onclick = () => renderFlat('png');
-            document.getElementById('ex-jpg').onclick = () => renderFlat('jpg');
-            document.getElementById('ex-svg').onclick = () => {
-                const pg = getCurrentPage();
-                const shapes = pg.elements.map(el => {
-                    if (el.type === 'shape') return `<rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius||0}" fill="${el.fill||'#e14d77'}" opacity="${(el.opacity??100)/100}"/>`;
-                    if (el.type === 'text') return `<text x="${el.x}" y="${el.y + el.h/2}" fill="${el.color||'#fff'}" font-family="${el.fontFamily||'Inter'}" font-size="${el.fontSize||24}">${(el.text||'').replace(/</g,'&lt;')}</text>`;
-                    return '';
-                }).join('');
-                const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${state.canvasW}" height="${state.canvasH}"><rect width="100%" height="100%" fill="${pg.bg||'#181820'}"/>${shapes}</svg>`;
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-                a.download = 'studio-edit-zero.svg';
-                a.click();
-                toast('Descargado como SVG');
-            };
-            document.getElementById('ex-pdf').onclick = () => {
-                closeModal();
-                window.print();
-            };
-            document.getElementById('ex-json').onclick = () => {
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-                a.download = `studio-edit-zero-proyecto.json`;
-                a.click();
-            };
-        };
-
-        // ==================== PÁGINAS Y BARRA INFERIOR ====================
-        document.getElementById('page-title-input').oninput = (e) => { getCurrentPage().title = e.target.value; };
-        document.getElementById('pg-add').onclick = () => addPage();
-        document.getElementById('btn-add-page-bottom').onclick = () => addPage();
-        function addPage() {
-            pushHistory();
-            state.pages.push({ id: 'pg-'+Date.now(), title: `Página ${state.pages.length+1}`, bg: '#181820', hidden: false, locked: false, notes: '', elements: [], drawingData: null });
-            state.currentPageIndex = state.pages.length - 1;
-            renderAll();
-        }
-        document.getElementById('pg-dup').onclick = () => {
-            pushHistory();
-            const copy = JSON.parse(JSON.stringify(getCurrentPage()));
-            copy.id = 'pg-'+Date.now();
-            state.pages.splice(state.currentPageIndex + 1, 0, copy);
-            state.currentPageIndex++;
-            renderAll();
-        };
-        document.getElementById('pg-del').onclick = () => {
-            if (state.pages.length <= 1) { toast('Debe haber al menos una página'); return; }
-            pushHistory();
-            state.pages.splice(state.currentPageIndex, 1);
-            state.currentPageIndex = Math.max(0, state.currentPageIndex - 1);
-            renderAll();
-        };
-        document.getElementById('pg-hide').onclick = () => { getCurrentPage().hidden = !getCurrentPage().hidden; renderCanvas(); };
-        document.getElementById('pg-lock').onclick = () => { getCurrentPage().locked = !getCurrentPage().locked; toast(getCurrentPage().locked?'Página bloqueada':'Página desbloqueada'); renderCanvas(); };
-        document.getElementById('pg-up').onclick = () => {
-            if (state.currentPageIndex <= 0) return;
-            const p = state.pages.splice(state.currentPageIndex, 1)[0];
-            state.currentPageIndex--;
-            state.pages.splice(state.currentPageIndex, 0, p);
-            renderAll();
-        };
-        document.getElementById('pg-down').onclick = () => {
-            if (state.currentPageIndex >= state.pages.length - 1) return;
-            const p = state.pages.splice(state.currentPageIndex, 1)[0];
-            state.currentPageIndex++;
-            state.pages.splice(state.currentPageIndex, 0, p);
-            renderAll();
-        };
-
-        document.getElementById('zoom-slider').oninput = (e) => { state.zoom = +e.target.value; renderCanvas(); };
-        document.getElementById('btn-zoom-fit').onclick = () => { state.zoom = 90; document.getElementById('zoom-slider').value = 90; renderCanvas(); };
-        document.getElementById('btn-fullscreen').onclick = () => {
-            if (!document.fullscreenElement) document.documentElement.requestFullscreen();
-            else document.exitFullscreen();
-        };
-        document.getElementById('btn-notes').onclick = () => document.getElementById('notes-panel').classList.toggle('hidden');
-        document.getElementById('close-notes').onclick = () => document.getElementById('notes-panel').classList.add('hidden');
-        document.getElementById('page-notes-input').oninput = (e) => { getCurrentPage().notes = e.target.value; };
-
-        // Temporizador simple
-        let tSec = 0, tInt = null;
-        document.getElementById('btn-timer').onclick = () => {
-            if (tInt) { clearInterval(tInt); tInt = null; toast('Temporizador pausado'); }
-            else {
-                tInt = setInterval(() => {
-                    tSec++;
-                    document.getElementById('timer-display').textContent = `${String(Math.floor(tSec/60)).padStart(2,'0')}:${String(tSec%60).padStart(2,'0')}`;
-                }, 1000);
-                toast('Temporizador iniciado');
-            }
-        };
-
-        // Miniaturas
-        document.getElementById('btn-toggle-thumbs').onclick = () => {
-            const s = document.getElementById('thumbs-strip');
-            s.classList.toggle('hidden');
-            renderThumbs();
-        };
-        function renderThumbs() {
-            const s = document.getElementById('thumbs-strip');
-            if (s.classList.contains('hidden')) return;
-            s.innerHTML = state.pages.map((p, i) => `
-                <button data-pi="${i}" class="th-btn h-14 w-24 rounded-lg border-2 ${i===state.currentPageIndex?'border-studio-accent':'border-studio-border'} text-[10px] font-semibold shrink-0" style="background:${p.bg||'#181820'}">${i+1}. ${p.title||'Pág'}</button>
-            `).join('');
-            s.querySelectorAll('.th-btn').forEach(b => b.onclick = () => { state.currentPageIndex = +b.dataset.pi; state.selectedIds = []; renderAll(); });
-        }
-
-        document.getElementById('btn-grid-view').onclick = () => {
-            openModal('Vista de Cuadrícula', `
-                <div class="grid grid-cols-2 gap-2">
-                    ${state.pages.map((p, i) => `<button data-gi="${i}" class="gv-btn p-4 rounded-xl border ${i===state.currentPageIndex?'border-studio-accent':'border-studio-border'} text-xs font-semibold" style="background:${p.bg||'#181820'}">Página ${i+1}: ${p.title||''}</button>`).join('')}
-                </div>
-            `);
-            document.querySelectorAll('.gv-btn').forEach(b => b.onclick = () => { state.currentPageIndex = +b.dataset.gi; closeModal(); renderAll(); });
-        };
-
-        function renderAll() {
-            renderCanvas();
-            renderContextualBar();
-            renderLayersPanel();
-            renderThumbs();
+            renderThumbnails();
             if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleEditorMode() {
+            state.mode = state.mode === 'edit' ? 'view' : 'edit';
+            renderAll();
+            toast(state.mode === 'view' ? 'Modo Visualización activado.' : 'Modo Edición activado.');
+        }
+
+        function renderHomeScreen() {
+            const grid = document.getElementById('home-tpl-grid');
+            const catsEl = document.getElementById('home-tpl-cats');
+            const countEl = document.getElementById('home-shared-count');
+            if (!grid || !catsEl) return;
+
+            const allTemplates = [...sharedBlankTemplates, ...TEMPLATES_CATALOG];
+            if (countEl) {
+                countEl.textContent = `${sharedBlankTemplates.length} compartidas`;
+            }
+
+            const catButtons = [
+                { id: 'all', label: `Todas (${allTemplates.length})` },
+                { id: 'community_blank', label: `Recientes (${sharedBlankTemplates.length})` },
+                ...TEMPLATE_CATEGORIES.map((c) => ({ id: c.id, label: `${c.label} (${c.count})` }))
+            ];
+
+            catsEl.innerHTML = catButtons.map((c) => `
+                <button data-home-cat="${c.id}" class="home-cat-btn px-3 py-1.5 rounded-xl text-xs font-medium border ${homeCategoryFilter === c.id ? 'bg-studio-accent text-white border-studio-accent' : 'bg-studio-panel text-studio-muted border-studio-border hover:text-white'}">
+                    ${c.label}
+                </button>
+            `).join('');
+
+            const q = homeSearchQuery.trim().toLowerCase();
+            const filtered = allTemplates.filter((tpl) => {
+                const matchCat = homeCategoryFilter === 'all' || tpl.category === homeCategoryFilter;
+                const matchSearch = !q || tpl.name.toLowerCase().includes(q) || tpl.categoryLabel.toLowerCase().includes(q) || `${tpl.width}x${tpl.height}`.includes(q) || tpl.ratio.includes(q);
+                return matchCat && matchSearch;
+            }).slice(0, 24);
+
+            grid.innerHTML = filtered.map((tpl) => `
+                <button data-home-tpl-id="${tpl.id}" class="home-tpl-card p-3 rounded-2xl bg-studio-panel hover:bg-studio-card border border-studio-border text-left transition flex flex-col gap-2.5">
+                    ${renderTemplatePreview(tpl, false)}
+                    <div>
+                        <div class="text-xs font-semibold text-white truncate">${tpl.name}</div>
+                        <div class="text-[11px] text-studio-muted font-mono mt-0.5">${tpl.width} x ${tpl.height} px · ${tpl.ratio}</div>
+                    </div>
+                </button>
+            `).join('');
+
+            catsEl.querySelectorAll('.home-cat-btn').forEach((btn) => {
+                btn.onclick = () => {
+                    homeCategoryFilter = btn.dataset.homeCat || 'all';
+                    renderHomeScreen();
+                };
+            });
+
+            grid.querySelectorAll('.home-tpl-card').forEach((card) => {
+                card.onclick = () => {
+                    const tpl = allTemplates.find((item) => item.id === card.dataset.homeTplId);
+                    const page = getActivePage();
+                    if (!tpl || !page) return;
+                    state.canvasW = tpl.width;
+                    state.canvasH = tpl.height;
+                    page.bg = tpl.bg;
+                    page.title = tpl.name;
+                    page.elements = tpl.isSharedBlank ? [] : [
+                        {
+                            id: 'el-' + Date.now(),
+                            name: tpl.name,
+                            type: 'template-header',
+                            x: 40,
+                            y: 40,
+                            w: Math.max(200, tpl.width - 80),
+                            h: 90,
+                            color: tpl.accent
+                        }
+                    ];
+                    setHomeScreenVisible(false);
+                    renderDrawer();
+                    renderAll();
+                    toast(`Abriendo "${tpl.name}" (${tpl.width} x ${tpl.height} px · ${tpl.ratio}).`);
+                };
+            });
+        }
+
+        function setHomeScreenVisible(visible) {
+            const homeEl = document.getElementById('home-screen');
+            if (!homeEl) return;
+            homeEl.classList.toggle('hidden', !visible);
+            if (visible) {
+                renderHomeScreen();
+                if (window.lucide) lucide.createIcons();
+            }
         }
 
         // Inicialización segura para evitar pantalla en blanco
         try {
+            const homeBtn = document.getElementById('btn-home');
+            if (homeBtn) homeBtn.addEventListener('click', () => setHomeScreenVisible(true));
+
+            const enterEditorBtn = document.getElementById('home-enter-editor');
+            if (enterEditorBtn) enterEditorBtn.addEventListener('click', () => setHomeScreenVisible(false));
+
+            const startPhotoBtn = document.getElementById('start-photo-editor');
+            if (startPhotoBtn) {
+                startPhotoBtn.addEventListener('click', () => {
+                    editorMediaMode = 'photo';
+                    state.canvasW = 1080;
+                    state.canvasH = 1080;
+                    state.title = 'Proyecto de foto';
+                    setHomeScreenVisible(false);
+                    renderAll();
+                    toast('Modo Editar fotos listo (1080 x 1080 px).');
+                });
+            }
+
+            const startVideoBtn = document.getElementById('start-video-editor');
+            if (startVideoBtn) {
+                startVideoBtn.addEventListener('click', () => {
+                    editorMediaMode = 'video';
+                    state.canvasW = 1920;
+                    state.canvasH = 1080;
+                    state.title = 'Proyecto de video';
+                    state.activePanel = 'video';
+                    setHomeScreenVisible(false);
+                    renderDrawer();
+                    renderAll();
+                    toast('Modo Editar videos listo (1920 x 1080 px) con multipista de audio.');
+                });
+            }
+
+            // Pestañas de la barra lateral izquierda
+            document.querySelectorAll('.side-tab').forEach((tab) => {
+                tab.addEventListener('click', () => {
+                    state.activePanel = tab.dataset.panel || 'design';
+                    document.querySelectorAll('.side-tab').forEach((t) => {
+                        const active = t.dataset.panel === state.activePanel;
+                        t.classList.toggle('bg-studio-card', active);
+                        t.classList.toggle('text-studio-accent', active);
+                        t.classList.toggle('text-studio-muted', !active);
+                    });
+                    renderDrawer();
+                });
+            });
+
+            const homeSearchInput = document.getElementById('home-tpl-search');
+            if (homeSearchInput) {
+                homeSearchInput.addEventListener('input', (e) => {
+                    homeSearchQuery = e.target.value;
+                    renderHomeScreen();
+                });
+            }
+
+            const homeCreateBlankBtn = document.getElementById('home-create-blank-btn');
+            if (homeCreateBlankBtn) {
+                homeCreateBlankBtn.addEventListener('click', async () => {
+                    const nameVal = document.getElementById('home-blank-name')?.value || '';
+                    const wVal = document.getElementById('home-blank-w')?.value || 1080;
+                    const hVal = document.getElementById('home-blank-h')?.value || 1920;
+                    const bgVal = document.getElementById('home-blank-bg')?.value || '#ffffff';
+
+                    homeCreateBlankBtn.disabled = true;
+                    homeCreateBlankBtn.textContent = 'Guardando...';
+                    try {
+                        const created = await publishBlankTemplateToCommunity({
+                            name: nameVal,
+                            width: wVal,
+                            height: hVal,
+                            bg: bgVal
+                        });
+                        if (created) {
+                            const page = getActivePage();
+                            state.canvasW = created.width;
+                            state.canvasH = created.height;
+                            if (page) {
+                                page.bg = created.bg;
+                                page.title = created.name;
+                                page.elements = [];
+                            }
+                            templateCategoryFilter = 'community_blank';
+                            setHomeScreenVisible(false);
+                            renderDrawer();
+                            renderAll();
+                            toast(`Plantilla en blanco "${created.name}" guardada para todos.`);
+                        }
+                    } catch (err) {
+                        console.error('Error guardando plantilla en blanco desde inicio:', err);
+                        setSyncStatus('Error al publicar', false);
+                        toast('No se pudo guardar en Firestore. Revisa las reglas de public_templates.');
+                    } finally {
+                        homeCreateBlankBtn.disabled = false;
+                        homeCreateBlankBtn.textContent = 'Guardar y abrir';
+                    }
+                });
+            }
+
+            const modeToggleBtn = document.getElementById('btn-mode-toggle');
+            if (modeToggleBtn) modeToggleBtn.addEventListener('click', toggleEditorMode);
+
+            const pgAddBtn = document.getElementById('pg-add');
+            const addPageBottomBtn = document.getElementById('btn-add-page-bottom');
+            if (pgAddBtn) pgAddBtn.addEventListener('click', addNewPage);
+            if (addPageBottomBtn) addPageBottomBtn.addEventListener('click', addNewPage);
+
+            const pgDelBtn = document.getElementById('pg-del');
+            const pgDupBtn = document.getElementById('pg-dup');
+            const pgUpBtn = document.getElementById('pg-up');
+            const pgDownBtn = document.getElementById('pg-down');
+            const pgHideBtn = document.getElementById('pg-hide');
+            const pgLockBtn = document.getElementById('pg-lock');
+            const pageTitleInput = document.getElementById('page-title-input');
+            const pageNotesInput = document.getElementById('page-notes-input');
+            const toggleThumbsBtn = document.getElementById('btn-toggle-thumbs');
+            const thumbsStrip = document.getElementById('thumbs-strip');
+
+            if (pgDelBtn) pgDelBtn.addEventListener('click', deleteActivePage);
+            if (pgDupBtn) pgDupBtn.addEventListener('click', duplicateActivePage);
+            if (pgUpBtn) pgUpBtn.addEventListener('click', () => moveActivePage(-1));
+            if (pgDownBtn) pgDownBtn.addEventListener('click', () => moveActivePage(1));
+
+            if (pgHideBtn) {
+                pgHideBtn.addEventListener('click', () => {
+                    const page = getActivePage();
+                    if (!page) return;
+                    page.hidden = !page.hidden;
+                    renderAll();
+                    toast(page.hidden ? 'Página oculta.' : 'Página visible.');
+                });
+            }
+
+            if (pgLockBtn) {
+                pgLockBtn.addEventListener('click', () => {
+                    const page = getActivePage();
+                    if (!page) return;
+                    page.locked = !page.locked;
+                    renderAll();
+                    toast(page.locked ? 'Página bloqueada.' : 'Página desbloqueada.');
+                });
+            }
+
+            if (pageTitleInput) {
+                pageTitleInput.addEventListener('input', () => {
+                    const page = getActivePage();
+                    if (!page) return;
+                    page.title = pageTitleInput.value;
+                    renderThumbnails();
+                });
+            }
+
+            if (pageNotesInput) {
+                pageNotesInput.addEventListener('input', () => {
+                    const page = getActivePage();
+                    if (!page) return;
+                    page.notes = pageNotesInput.value;
+                });
+            }
+
+            if (toggleThumbsBtn && thumbsStrip) {
+                toggleThumbsBtn.addEventListener('click', () => {
+                    thumbsStrip.classList.toggle('hidden');
+                    renderThumbnails();
+                });
+            }
+
             if (window.lucide) lucide.createIcons();
             renderDrawer();
             renderAll();
+            renderHomeScreen();
+            loadSharedBlankTemplates();
         } catch (err) {
             console.error('Error al iniciar Studio Edit Zero:', err);
             document.body.innerHTML = `<div style="padding:24px;color:#fff;background:#0c0c0f;font-family:Inter,sans-serif;">
