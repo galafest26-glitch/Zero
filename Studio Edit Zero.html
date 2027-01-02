@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Edit Zero — Editor Multimedia y Diseño</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        studio: {
+                            bg: '#0c0c0f',
+                            panel: '#141419',
+                            card: '#1b1b22',
+                            border: '#272732',
+                            accent: '#e14d77',
+                            accentHover: '#f25f89',
+                            text: '#f4f4f5',
+                            muted: '#a1a1aa'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0c0c0f;
+            color: #f4f4f5;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            background: #272732;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #e14d77;
+            cursor: pointer;
+            border: 2px solid #fff;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0c0c0f; }
+        ::-webkit-scrollbar-thumb { background: #272732; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f4e; }
+        .checker-bg {
+            background-image: linear-gradient(45deg, #1b1b22 25%, transparent 25%),
+                              linear-gradient(-45deg, #1b1b22 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #1b1b22 75%),
+                              linear-gradient(-45deg, transparent 75%, #1b1b22 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col select-none">
+
+    <!-- Toast de notificaciones (reemplaza alert()) -->
+    <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-xl bg-studio-card border border-studio-border text-xs font-medium text-white shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-studio-accent"></i>
+        <span id="toast-msg">Mensaje</span>
+    </div>
+
+    <!-- Modal genérico (Auth, Redimensionar, Comentarios, Compartir, Archivo, Tijera) -->
+    <div id="modal-backdrop" class="hidden fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="modal-box" class="bg-studio-panel border border-studio-border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-studio-border">
+                <h3 id="modal-title" class="text-sm font-semibold">Título</h3>
+                <button id="modal-close" class="p-1.5 rounded-lg hover:bg-studio-card text-studio-muted hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="modal-content" class="p-4 max-h-[75vh] overflow-y-auto text-sm"></div>
+        </div>
+    </div>
+
+    <!-- ==================== BARRA SUPERIOR ==================== -->
+    <header class="h-14 bg-studio-panel border-b border-studio-border px-3 flex items-center justify-between gap-2 shrink-0 z-30">
+        <!-- Izquierda: Logo, Archivo, Redimensionar, Modo, Deshacer/Rehacer -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button id="btn-home" class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-studio-card shrink-0" title="Inicio">
+                <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[#e14d77] to-rose-700 flex items-center justify-center">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                </div>
+                <span class="hidden sm:inline font-bold text-sm tracking-tight">Studio Edit Zero</span>
+            </button>
+
+            <button id="btn-file-menu" class="px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-studio-card flex items-center gap-1 shrink-0">
+                <i data-lucide="file" class="w-3.5 h-3.5"></i>
+                <span class="hidden md:inline">Archivo</span>
+            </button>
+
+            <button id="btn-resize" class="px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-studio-card flex items-center gap-1 shrink-0" title="Redimensionar lienzo">
+                <i data-lucide="scaling" class="w-3.5 h-3.5"></i>
+                <span class="hidden lg:inline">Redimensionar</span>
+            </button>
+
+            <div class="h-5 w-px bg-studio-border mx-1 hidden sm:block"></div>
+
+            <button id="btn-mode-toggle" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-card border border-studio-border hover:border-studio-accent flex items-center gap-1 shrink-0" title="Cambiar modo Edición / Visualización">
+                <i id="mode-icon" data-lucide="pencil" class="w-3.5 h-3.5 text-studio-accent"></i>
+                <span id="mode-label" class="hidden md:inline">Edición</span>
+            </button>
+
+            <button id="btn-undo" class="p-1.5 rounded-lg hover:bg-studio-card text-studio-muted hover:text-white disabled:opacity-30 shrink-0" title="Deshacer (Ctrl+Z)" disabled>
+                <i data-lucide="undo-2" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-redo" class="p-1.5 rounded-lg hover:bg-studio-card text-studio-muted hover:text-white disabled:opacity-30 shrink-0" title="Rehacer (Ctrl+Y)" disabled>
+                <i data-lucide="redo-2" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Centro: Título editable e indicador de guardado -->
+        <div class="hidden md:flex items-center gap-2 min-w-0">
+            <input id="project-title" type="text" value="Diseño sin título" class="bg-transparent border border-transparent hover:border-studio-border focus:border-studio-accent rounded-lg px-2 py-1 text-xs font-semibold text-center text-white focus:outline-none w-44 truncate">
+            <div id="sync-status" class="flex items-center gap-1 text-[11px] text-studio-muted shrink-0" title="Estado de sincronización con Firebase">
+                <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                <span>Local</span>
+            </div>
+        </div>
+
+        <!-- Derecha: Comentarios, Cuenta Firebase, Guardar, Compartir/Descargar -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-comments" class="p-2 rounded-lg hover:bg-studio-card text-studio-muted hover:text-white relative" title="Comentarios">
+                <i data-lucide="message-square" class="w-4 h-4"></i>
+                <span id="comments-badge" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-studio-accent"></span>
+            </button>
+
+            <button id="btn-save-cloud" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-medium flex items-center gap-1.5" title="Guardar en la nube (Firestore)">
+                <i data-lucide="cloud-upload" class="w-3.5 h-3.5 text-studio-accent"></i>
+                <span class="hidden sm:inline">Guardar</span>
+            </button>
+
+            <button id="btn-auth" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-border border border-studio-border text-xs font-medium flex items-center gap-1.5" title="Cuenta Firebase">
+                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                <span id="auth-label" class="hidden sm:inline">Acceder</span>
+            </button>
+
+            <button id="btn-share" class="px-3 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-rose-500/20">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Exportar</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== CUERPO PRINCIPAL ==================== -->
+    <div class="flex-1 flex min-h-0 overflow-hidden">
+
+        <!-- BARRA LATERAL DE ICONOS (IZQUIERDA) -->
+        <aside class="w-14 sm:w-16 bg-studio-panel border-r border-studio-border flex flex-col items-center py-2 gap-1 shrink-0 overflow-y-auto">
+            <button data-panel="design" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium bg-studio-card text-studio-accent">
+                <i data-lucide="layout-template" class="w-4 h-4"></i>
+                <span>Diseño</span>
+            </button>
+            <button data-panel="elements" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
+                <i data-lucide="shapes" class="w-4 h-4"></i>
+                <span>Elementos</span>
+            </button>
+            <button data-panel="text" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
+                <i data-lucide="type" class="w-4 h-4"></i>
+                <span>Texto</span>
+            </button>
+            <button data-panel="brand" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
+                <i data-lucide="palette" class="w-4 h-4"></i>
+                <span>Marca</span>
+            </button>
+            <button data-panel="uploads" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                <span>Subidos</span>
+            </button>
+            <button data-panel="draw" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
+                <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                <span>Dibujo</span>
+            </button>
+            <button data-panel="projects" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
+                <i data-lucide="folder" class="w-4 h-4"></i>
+                <span>Proyectos</span>
+            </button>
+            <button data-panel="ai" class="side-tab w-12 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-studio-muted hover:text-white hover:bg-studio-card">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>IA</span>
+            </button>
+            <div class="flex-1"></div>
+            <button id="btn-toggle-drawer" class="w-10 h-8 rounded-lg flex items-center justify-center text-studio-muted hover:text-white hover:bg-studio-card" title="Ocultar/mostrar panel">
+                <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+            </button>
+        </aside>
+
+        <!-- CAJÓN DE RECURSOS (DRAWER) -->
+        <aside id="resource-drawer" class="w-64 sm:w-72 bg-studio-panel border-r border-studio-border flex flex-col shrink-0 overflow-y-auto p-3 gap-3">
+            <!-- Se renderiza dinámicamente según la pestaña activa -->
+        </aside>
+
+        <!-- ÁREA CENTRAL: BARRA CONTEXTUAL + LIENZO -->
+        <div class="flex-1 flex flex-col min-w-0 bg-studio-bg overflow-hidden">
+
+            <!-- BARRA CONTEXTUAL (Según selección) -->
+            <div id="contextual-bar" class="h-11 bg-studio-panel/90 border-b border-studio-border px-3 flex items-center gap-2 overflow-x-auto shrink-0 text-xs">
+                <span class="text-studio-muted">Selecciona un elemento en el lienzo para ver sus opciones.</span>
+            </div>
+
+            <!-- CONTENEDOR DEL LIENZO -->
+            <div id="workspace-scroll" class="flex-1 overflow-auto flex flex-col items-center justify-start p-6 relative">
+                <!-- Controles de la página activa -->
+                <div class="flex items-center justify-between gap-2 mb-2 text-xs text-studio-muted" id="page-top-bar" style="width: 800px; max-width: 100%;">
+                    <div class="flex items-center gap-2">
+                        <span id="page-label" class="font-semibold text-white">Página 1</span>
+                        <input id="page-title-input" type="text" placeholder="Título de página..." class="bg-transparent border border-transparent hover:border-studio-border focus:border-studio-accent rounded px-1.5 py-0.5 text-xs text-studio-muted focus:text-white focus:outline-none w-36">
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button id="pg-up" class="p-1 rounded hover:bg-studio-card" title="Subir página"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+                        <button id="pg-down" class="p-1 rounded hover:bg-studio-card" title="Bajar página"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+                        <button id="pg-hide" class="p-1 rounded hover:bg-studio-card" title="Ocultar/Mostrar página"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                        <button id="pg-lock" class="p-1 rounded hover:bg-studio-card" title="Bloquear página"><i data-lucide="lock" class="w-3.5 h-3.5"></i></button>
+                        <button id="pg-dup" class="p-1 rounded hover:bg-studio-card" title="Duplicar página"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                        <button id="pg-del" class="p-1 rounded hover:bg-studio-card hover:text-rose-400" title="Eliminar página"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        <button id="pg-add" class="p-1 rounded hover:bg-studio-card text-studio-accent" title="Agregar página nueva"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                </div>
+
+                <!-- Lienzo con soporte de zoom -->
+                <div id="canvas-scale-wrap" class="relative transition-transform origin-top">
+                    <div id="canvas-stage" class="relative shadow-2xl border border-studio-border overflow-hidden bg-white" style="width: 800px; height: 500px;">
+                        <!-- Guías: Márgenes y Sangría -->
+                        <div id="guide-margins" class="hidden absolute inset-6 border border-dashed border-cyan-400/70 pointer-events-none z-40"></div>
+                        <div id="guide-bleed" class="hidden absolute inset-2 border border-dashed border-rose-400/70 pointer-events-none z-40"></div>
+                        <!-- Reglas / Guías centrales -->
+                        <div id="guide-center-v" class="hidden absolute top-0 bottom-0 left-1/2 w-px bg-pink-500/60 pointer-events-none z-40"></div>
+                        <div id="guide-center-h" class="hidden absolute left-0 right-0 top-1/2 h-px bg-pink-500/60 pointer-events-none z-40"></div>
+                        <!-- Capa de elementos DOM interactivos -->
+                        <div id="elements-layer" class="absolute inset-0"></div>
+                        <!-- Canvas de dibujo libre -->
+                        <canvas id="draw-canvas" width="800" height="500" class="absolute inset-0 pointer-events-none z-30"></canvas>
+                    </div>
+                </div>
+
+                <button id="btn-add-page-bottom" class="mt-4 px-4 py-2 rounded-xl bg-studio-panel hover:bg-studio-card border border-studio-border text-xs font-medium flex items-center gap-1.5 text-studio-muted hover:text-white">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Agregar página</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANEL DERECHO: CAPAS Y POSICIÓN -->
+        <aside id="layers-panel" class="hidden lg:flex w-64 bg-studio-panel border-l border-studio-border flex-col shrink-0 overflow-hidden">
+            <div class="px-3 py-2.5 border-b border-studio-border flex items-center justify-between">
+                <h3 class="text-xs font-semibold flex items-center gap-1.5">
+                    <i data-lucide="layers" class="w-3.5 h-3.5 text-studio-accent"></i>
+                    <span>Capas y Posición</span>
+                </h3>
+                <div class="flex bg-studio-bg rounded-lg p-0.5 text-[10px]">
+                    <button id="layers-tab-all" class="px-2 py-1 rounded bg-studio-card text-white font-medium">Todas</button>
+                    <button id="layers-tab-overlap" class="px-2 py-1 rounded text-studio-muted hover:text-white">Superp.</button>
+                </div>
+            </div>
+
+            <!-- Controles rápidos de orden, agrupación y alineación -->
+            <div class="p-2.5 border-b border-studio-border space-y-2 text-[11px]">
+                <div class="grid grid-cols-4 gap-1">
+                    <button id="ly-front" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex flex-col items-center" title="Al frente"><i data-lucide="chevrons-up" class="w-3.5 h-3.5"></i><span>Frente</span></button>
+                    <button id="ly-up" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex flex-col items-center" title="Adelante"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>Subir</span></button>
+                    <button id="ly-down" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex flex-col items-center" title="Atrás"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i><span>Bajar</span></button>
+                    <button id="ly-back" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex flex-col items-center" title="Al fondo"><i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i><span>Fondo</span></button>
+                </div>
+                <div class="grid grid-cols-6 gap-1">
+                    <button id="al-left" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex justify-center" title="Alinear izquierda"><i data-lucide="align-start-vertical" class="w-3.5 h-3.5"></i></button>
+                    <button id="al-center-h" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex justify-center" title="Centrar horizontal"><i data-lucide="align-center-vertical" class="w-3.5 h-3.5"></i></button>
+                    <button id="al-right" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex justify-center" title="Alinear derecha"><i data-lucide="align-end-vertical" class="w-3.5 h-3.5"></i></button>
+                    <button id="al-top" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex justify-center" title="Alinear arriba"><i data-lucide="align-start-horizontal" class="w-3.5 h-3.5"></i></button>
+                    <button id="al-center-v" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex justify-center" title="Centrar vertical"><i data-lucide="align-center-horizontal" class="w-3.5 h-3.5"></i></button>
+                    <button id="al-bottom" class="p-1.5 rounded bg-studio-card hover:bg-studio-border flex justify-center" title="Alinear abajo"><i data-lucide="align-end-horizontal" class="w-3.5 h-3.5"></i></button>
+                </div>
+                <div class="grid grid-cols-2 gap-1">
+                    <button id="btn-group" class="py-1.5 rounded bg-studio-card hover:bg-studio-border text-center font-medium">Agrupar / Des.</button>
+                    <button id="btn-distribute" class="py-1.5 rounded bg-studio-card hover:bg-studio-border text-center font-medium">Distribuir</button>
+                </div>
+                <!-- Coordenadas exactas -->
+                <div class="grid grid-cols-3 gap-1 pt-1">
+                    <label class="flex flex-col gap-0.5"><span class="text-studio-muted">X</span><input id="pos-x" type="number" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 text-white"></label>
+                    <label class="flex flex-col gap-0.5"><span class="text-studio-muted">Y</span><input id="pos-y" type="number" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 text-white"></label>
+                    <label class="flex flex-col gap-0.5"><span class="text-studio-muted">Rot°</span><input id="pos-rot" type="number" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 text-white"></label>
+                    <label class="flex flex-col gap-0.5"><span class="text-studio-muted">Ancho</span><input id="pos-w" type="number" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 text-white"></label>
+                    <label class="flex flex-col gap-0.5"><span class="text-studio-muted">Alto</span><input id="pos-h" type="number" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 text-white"></label>
+                    <label class="flex flex-col gap-0.5"><span class="text-studio-muted">Opac%</span><input id="pos-op" type="number" min="0" max="100" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 text-white"></label>
+                </div>
+            </div>
+
+            <!-- Lista de capas -->
+            <div id="layers-list" class="flex-1 overflow-y-auto p-2 space-y-1.5"></div>
+        </aside>
+    </div>
+
+    <!-- ==================== BARRA INFERIOR ==================== -->
+    <footer class="h-10 bg-studio-panel border-t border-studio-border px-3 flex items-center justify-between gap-2 text-xs shrink-0 z-30">
+        <div class="flex items-center gap-2">
+            <button id="btn-notes" class="px-2 py-1 rounded hover:bg-studio-card text-studio-muted hover:text-white flex items-center gap-1">
+                <i data-lucide="sticky-note" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Notas</span>
+            </button>
+            <button id="btn-timer" class="px-2 py-1 rounded hover:bg-studio-card text-studio-muted hover:text-white flex items-center gap-1">
+                <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                <span id="timer-display" class="font-mono">00:00</span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <input id="zoom-slider" type="range" min="10" max="200" value="90" class="w-20 sm:w-28">
+            <button id="btn-zoom-fit" class="px-2 py-0.5 rounded bg-studio-card border border-studio-border font-mono text-[11px]">90%</button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <button id="btn-toggle-thumbs" class="px-2 py-1 rounded hover:bg-studio-card text-studio-muted hover:text-white flex items-center gap-1" title="Miniaturas de páginas">
+                <i data-lucide="gallery-horizontal" class="w-3.5 h-3.5"></i>
+                <span id="page-count-label" class="font-mono">1/1</span>
+            </button>
+            <button id="btn-grid-view" class="p-1 rounded hover:bg-studio-card text-studio-muted hover:text-white" title="Vista de cuadrícula">
+                <i data-lucide="grid-2x2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-fullscreen" class="p-1 rounded hover:bg-studio-card text-studio-muted hover:text-white" title="Pantalla completa">
+                <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-toggle-layers-mobile" class="lg:hidden p-1 rounded hover:bg-studio-card text-studio-accent" title="Mostrar Capas">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Tira de miniaturas (oculta por defecto) -->
+    <div id="thumbs-strip" class="hidden h-20 bg-studio-panel border-t border-studio-border px-3 py-2 flex items-center gap-2 overflow-x-auto shrink-0"></div>
+
+    <!-- Panel de Notas del presentador (oculto por defecto) -->
+    <div id="notes-panel" class="hidden h-28 bg-studio-panel border-t border-studio-border px-4 py-2 flex flex-col gap-1 shrink-0">
+        <div class="flex items-center justify-between text-xs text-studio-muted">
+            <span class="font-semibold">Notas de la página actual</span>
+            <button id="close-notes" class="hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <textarea id="page-notes-input" class="flex-1 bg-studio-bg border border-studio-border rounded-lg p-2 text-xs text-white resize-none focus:outline-none focus:border-studio-accent" placeholder="Escribe notas para esta página..."></textarea>
+    </div>
+
+    <!-- ==================== FIREBASE + LÓGICA DE LA APP ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, getDocs, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuración exacta de Firebase proporcionada
+        const firebaseConfig = {
+            apiKey: "AIzaSyCL0DMIQZU_I__-y91jESlMPFF-Tz2Uk1Y",
+            authDomain: "studio-edit-zero.firebaseapp.com",
+            projectId: "studio-edit-zero",
+            storageBucket: "studio-edit-zero.firebasestorage.app",
+            messagingSenderId: "439146959023",
+            appId: "1:439146959023:web:ec611d35a774eabd05845a",
+            measurementId: "G-5T1CD9HDVM"
+        };
+
+        const fbApp = initializeApp(firebaseConfig);
+        const auth = getAuth(fbApp);
+        const db = getFirestore(fbApp);
+        const appId = 'studio-edit-zero';
+
+        let currentUser = null;
+        let currentProjectId = 'proj-' + Date.now();
+
+        // ==================== ESTADO DEL EDITOR ====================
+        const state = {
+            title: 'Diseño sin título',
+            canvasW: 800,
+            canvasH: 500,
+            zoom: 90,
+            mode: 'edit', // 'edit' | 'view'
+            guides: { margins: false, bleed: false, center: false },
+            activePanel: 'design',
+            layersFilter: 'all', // 'all' | 'overlap'
+            currentPageIndex: 0,
+            selectedIds: [],
+            draw: { active: false, tool: 'pen', color: '#e14d77', size: 6, opacity: 1 },
+            brandKit: { colors: ['#e14d77', '#0c0c0f', '#ffffff', '#fbbf24'], fonts: ['Inter', 'Georgia', 'Courier New'] },
+            comments: [],
+            pages: [
+                {
+                    id: 'pg-1',
+                    title: 'Portada',
+                    bg: '#181820',
+                    hidden: false,
+                    locked: false,
+                    notes: '',
+                    elements: [
+                        {
+                            id: 'el-1', type: 'text', name: 'Título principal',
+                            x: 100, y: 150, w: 600, h: 90, rot: 0, opacity: 100, lock: 0, groupId: null,
+                            text: 'Studio Edit Zero', fontSize: 64, fontFamily: 'Inter', color: '#ffffff',
+                            bold: true, italic: false, underline: false, strike: false, align: 'center', letterSpacing: 0, shadow: true
+                        },
+                        {
+                            id: 'el-2', type: 'text', name: 'Subtítulo',
+                            x: 150, y: 255, w: 500, h: 50, rot: 0, opacity: 90, lock: 0, groupId: null,
+                            text: 'Editor de imágenes, diseño y video en la nube', fontSize: 22, fontFamily: 'Inter', color: '#e14d77',
+                            bold: false, italic: false, underline: false, strike: false, align: 'center', letterSpacing: 1, shadow: false
+                        },
+                        {
+                            id: 'el-3', type: 'shape', name: 'Línea decorativa',
+                            shape: 'rect', x: 320, y: 320, w: 160, h: 6, rot: 0, opacity: 100, lock: 0, groupId: null,
+                            fill: '#e14d77', radius: 4
+                        }
+                    ],
+                    drawingData: null
+                }
+            ]
+        };
+
+        let historyStack = [];
+        let redoStack = [];
+        let uploadsCache = []; // { id, type: 'image'|'video', name, url }
+
+        // ==================== UTILIDADES UI ====================
+        let toastTimer;
+        function toast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            el.classList.remove('opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2600);
+        }
+
+        function openModal(title, html) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-content').innerHTML = html;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeModal() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+        }
+        document.getElementById('modal-close').onclick = closeModal;
+        document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-backdrop') closeModal();
+        });
+
+        function setSyncStatus(text, ok = true) {
+            const el = document.getElementById('sync-status');
+            el.innerHTML = `<i data-lucide="${ok ? 'cloud-check' : 'cloud-off'}" class="w-3.5 h-3.5 ${ok ? 'text-emerald-400' : 'text-amber-400'}"></i><span>${text}</span>`;
+            lucide.createIcons();
+        }
+
+        function getCurrentPage() {
+            return state.pages[state.currentPageIndex];
+        }
+
+        function pushHistory() {
+            historyStack.push(JSON.stringify(state.pages));
+            if (historyStack.length > 30) historyStack.shift();
+            redoStack = [];
+            updateUndoButtons();
+        }
+
+        function updateUndoButtons() {
+            document.getElementById('btn-undo').disabled = historyStack.length === 0;
+            document.getElementById('btn-redo').disabled = redoStack.length === 0;
+        }
+
+        document.getElementById('btn-undo').onclick = () => {
+            if (!historyStack.length) return;
+            redoStack.push(JSON.stringify(state.pages));
+            state.pages = JSON.parse(historyStack.pop());
+            if (state.currentPageIndex >= state.pages.length) state.currentPageIndex = state.pages.length - 1;
+            state.selectedIds = [];
+            updateUndoButtons();
+            renderAll();
+        };
+        document.getElementById('btn-redo').onclick = () => {
+            if (!redoStack.length) return;
+            historyStack.push(JSON.stringify(state.pages));
+            state.pages = JSON.parse(redoStack.pop());
+            state.selectedIds = [];
+            updateUndoButtons();
+            renderAll();
+        };
+
+        // ==================== FIREBASE AUTH & FIRESTORE ====================
+        // ==================== GEMINI API (SIN API KEY FIJA) ====================
+        const GEMINI_API_KEY = ""; // El entorno del canvas inyecta la clave en tiempo de ejecución
+
+        async function fetchWithBackoff(url, payload, retries = 3) {
+            let delay = 1000;
+            for (let i = 0; i < retries; i++) {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) return await res.json();
+                if (res.status === 429 && i < retries - 1) {
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                    continue;
+                }
+                const errText = await res.text().catch(() => '');
+                throw new Error(`Error Gemini (${res.status}): ${errText || res.statusText}`);
+            }
+        }
+
+        async function aiMagicText(prompt, action = 'create') {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
+            const instructions = {
+                create: 'Eres un copywriter experto. Redacta un texto breve, atractivo y listo para un diseño gráfico en español. Responde solo con el texto final.',
+                improve: 'Mejora este texto para que suene más profesional y persuasivo en un diseño gráfico. Responde solo con el texto mejorado.',
+                summarize: 'Resume este texto en una frase corta e impactante para un diseño gráfico. Responde solo con el resumen.'
+            };
+            const data = await fetchWithBackoff(url, {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: instructions[action] || instructions.create }] }
+            });
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+            if (!text) throw new Error('Gemini no devolvió texto.');
+            return text;
+        }
+
+        async function aiTranslatePage(targetLang) {
+            const pg = getCurrentPage();
+            const textEls = pg.elements.filter(e => e.type === 'text' && e.text);
+            if (!textEls.length) throw new Error('No hay capas de texto en esta página.');
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: `Traduce cada texto al idioma "${targetLang}". Mantén el mismo id. Datos: ${JSON.stringify(textEls.map(e => ({ id: e.id, text: e.text })))}`
+                    }]
+                }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'ARRAY',
+                        items: {
+                            type: 'OBJECT',
+                            properties: {
+                                id: { type: 'STRING' },
+                                text: { type: 'STRING' }
+                            },
+                            required: ['id', 'text']
+                        }
+                    }
+                }
+            };
+            const data = await fetchWithBackoff(url, payload);
+            const jsonStr = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!jsonStr) throw new Error('No se pudo obtener la traducción.');
+            const translated = JSON.parse(jsonStr);
+            pushHistory();
+            translated.forEach(item => {
+                const target = pg.elements.find(e => e.id === item.id);
+                if (target) target.text = item.text;
+            });
+            renderAll();
+            return translated.length;
+        }
+
+        async function aiGenerateImage(prompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${GEMINI_API_KEY}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+            };
+            const data = await fetchWithBackoff(url, payload);
+            const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+            if (!part?.inlineData?.data) throw new Error('No se generó ninguna imagen.');
+            const mime = part.inlineData.mimeType || 'image/png';
+            return `data:${mime};base64,${part.inlineData.data}`;
+        }
+
+        async function imageUrlToBase64(src) {
+            if (src.startsWith('data:')) {
+                const [meta, b64] = src.split(',');
+                const mime = meta.match(/:(.*?);/)?.[1] || 'image/png';
+                return { mimeType: mime, data: b64 };
+            }
+            const res = await fetch(src);
+            const blob = await res.blob();
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const [meta, b64] = reader.result.split(',');
+                    resolve({ mimeType: blob.type || 'image/png', data: b64 });
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function aiExtractTextOCR(imgEl) {
+            const { mimeType, data } = await imageUrlToBase64(imgEl.src);
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
+            const payload = {
+                contents: [{
+                    role: 'user',
+                    parts: [
+                        { text: 'Extrae todo el texto legible de esta imagen y devuélvelo como un arreglo JSON de cadenas (una por bloque o línea).' },
+                        { inlineData: { mimeType, data } }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'ARRAY',
+                        items: { type: 'STRING' }
+                    }
+                }
+            };
+            const resp = await fetchWithBackoff(url, payload);
+            const jsonStr = resp?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!jsonStr) throw new Error('No se detectó texto en la imagen.');
+            return JSON.parse(jsonStr);
+        }
+
+        // ==================== RENDERIZADO DEL LIENZO ====================
+        function renderCanvas() {
+            const pg = getCurrentPage();
+            const stage = document.getElementById('canvas-stage');
+            const layer = document.getElementById('elements-layer');
+            const drawCanvas = document.getElementById('draw-canvas');
+
+            stage.style.width = state.canvasW + 'px';
+            stage.style.height = state.canvasH + 'px';
+            stage.style.background = pg.bg || '#ffffff';
+            document.getElementById('page-top-bar').style.width = state.canvasW + 'px';
+            document.getElementById('page-label').textContent = `Página ${state.currentPageIndex + 1}`;
+            document.getElementById('page-title-input').value = pg.title || '';
+            document.getElementById('page-count-label').textContent = `${state.currentPageIndex + 1}/${state.pages.length}`;
+            document.getElementById('page-notes-input').value = pg.notes || '';
+
+            // Guías
+            document.getElementById('guide-margins').classList.toggle('hidden', !state.guides.margins);
+            document.getElementById('guide-bleed').classList.toggle('hidden', !state.guides.bleed);
+            document.getElementById('guide-center-v').classList.toggle('hidden', !state.guides.center);
+            document.getElementById('guide-center-h').classList.toggle('hidden', !state.guides.center);
+
+            // Zoom
+            document.getElementById('canvas-scale-wrap').style.transform = `scale(${state.zoom / 100})`;
+            document.getElementById('btn-zoom-fit').textContent = `${state.zoom}%`;
+
+            // Canvas de dibujo
+            if (drawCanvas.width !== state.canvasW || drawCanvas.height !== state.canvasH) {
+                drawCanvas.width = state.canvasW;
+                drawCanvas.height = state.canvasH;
+            }
+            const dctx = drawCanvas.getContext('2d');
+            dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+            if (pg.drawingData) {
+                const img = new Image();
+                img.onload = () => dctx.drawImage(img, 0, 0);
+                img.src = pg.drawingData;
+            }
+            drawCanvas.style.pointerEvents = (state.activePanel === 'draw' && state.draw.active && state.mode === 'edit') ? 'auto' : 'none';
+
+            // Elementos
+            layer.innerHTML = '';
+            if (pg.hidden) {
+                layer.innerHTML = `<div class="absolute inset-0 bg-black/70 flex items-center justify-center text-sm text-studio-muted">Página oculta</div>`;
+                return;
+            }
+
+            pg.elements.forEach(el => {
+                const isSelected = state.selectedIds.includes(el.id);
+                const div = document.createElement('div');
+                div.dataset.id = el.id;
+                div.style.position = 'absolute';
+                div.style.left = el.x + 'px';
+                div.style.top = el.y + 'px';
+                div.style.width = el.w + 'px';
+                div.style.height = el.h + 'px';
+                div.style.opacity = (el.opacity ?? 100) / 100;
+                div.style.transform = `rotate(${el.rot || 0}deg)`;
+                div.style.cursor = (state.mode === 'view' || el.lock >= 1 || pg.locked) ? 'default' : 'move';
+                if (isSelected && state.mode === 'edit') {
+                    div.style.outline = '2px solid #e14d77';
+                    div.style.outlineOffset = '2px';
+                }
+
+                if (el.type === 'text') {
+                    div.style.color = el.color || '#ffffff';
+                    div.style.fontSize = (el.fontSize || 24) + 'px';
+                    div.style.fontFamily = el.fontFamily || 'Inter';
+                    div.style.fontWeight = el.bold ? '700' : '400';
+                    div.style.fontStyle = el.italic ? 'italic' : 'normal';
+                    const decos = [];
+                    if (el.underline) decos.push('underline');
+                    if (el.strike) decos.push('line-through');
+                    div.style.textDecoration = decos.join(' ') || 'none';
+                    div.style.textAlign = el.align || 'left';
+                    div.style.letterSpacing = (el.letterSpacing || 0) + 'px';
+                    div.style.textShadow = el.shadow ? '0 3px 10px rgba(0,0,0,0.6)' : 'none';
+                    div.style.display = 'flex';
+                    div.style.alignItems = 'center';
+                    div.style.justifyContent = el.align === 'center' ? 'center' : el.align === 'right' ? 'flex-end' : 'flex-start';
+                    div.style.whiteSpace = 'pre-wrap';
+                    div.style.wordBreak = 'break-word';
+                    div.textContent = el.text || '';
+                } else if (el.type === 'shape') {
+                    div.style.background = el.fill || '#e14d77';
+                    if (el.shape === 'circle') div.style.borderRadius = '50%';
+                    else div.style.borderRadius = (el.radius || 0) + 'px';
+                } else if (el.type === 'image') {
+                    const img = document.createElement('img');
+                    img.src = el.src;
+                    img.style.width = '100%';
+                    img.style.height = '100%';
+                    img.style.objectFit = 'cover';
+                    img.style.pointerEvents = 'none';
+                    img.style.filter = `brightness(${el.brightness ?? 100}%) contrast(${el.contrast ?? 100}%) saturate(${el.saturate ?? 100}%) grayscale(${el.grayscale ?? 0}%)`;
+                    img.style.transform = `scale(${el.flipH || 1}, ${el.flipV || 1})`;
+                    div.appendChild(img);
+                } else if (el.type === 'video') {
+                    const vid = document.createElement('video');
+                    vid.src = el.src;
+                    vid.controls = true;
+                    vid.style.width = '100%';
+                    vid.style.height = '100%';
+                    vid.style.objectFit = 'cover';
+                    vid.style.filter = `brightness(${el.brightness ?? 100}%) contrast(${el.contrast ?? 100}%) saturate(${el.saturate ?? 100}%) grayscale(${el.grayscale ?? 0}%)`;
+                    div.appendChild(vid);
+                }
+
+                // Selección y arrastre
+                div.addEventListener('pointerdown', (e) => {
+                    if (state.mode !== 'edit' || state.draw.active && state.activePanel === 'draw') return;
+                    e.stopPropagation();
+                    if (e.shiftKey) {
+                        if (state.selectedIds.includes(el.id)) state.selectedIds = state.selectedIds.filter(i => i !== el.id);
+                        else state.selectedIds.push(el.id);
+                    } else {
+                        state.selectedIds = [el.id];
+                    }
+                    renderContextualBar();
+                    renderLayersPanel();
+
+                    if (el.lock >= 1 || pg.locked) { renderCanvas(); return; }
+                    const startX = e.clientX;
+                    const startY = e.clientY;
+                    const scale = state.zoom / 100;
+                    const groupIds = el.groupId ? pg.elements.filter(x => x.groupId === el.groupId).map(x => x.id) : state.selectedIds;
+                    const origins = pg.elements.filter(x => groupIds.includes(x.id)).map(x => ({ el: x, x: x.x, y: x.y }));
+
+                    const onMove = (ev) => {
+                        const dx = (ev.clientX - startX) / scale;
+                        const dy = (ev.clientY - startY) / scale;
+                        origins.forEach(o => {
+                            if (o.el.lock < 1) {
+                                o.el.x = Math.round(o.x + dx);
+                                o.el.y = Math.round(o.y + dy);
+                            }
+                        });
+                        renderCanvas();
+                        syncPositionInputs();
+                    };
+                    const onUp = () => {
+                        window.removeEventListener('pointermove', onMove);
+                        window.removeEventListener('pointerup', onUp);
+                        pushHistory();
+                    };
+                    window.addEventListener('pointermove', onMove);
+                    window.addEventListener('pointerup', onUp);
+                    renderCanvas();
+                });
+
+                layer.appendChild(div);
+            });
+        }
+
+        document.getElementById('canvas-stage').addEventListener('pointerdown', (e) => {
+            if (e.target.id === 'elements-layer' || e.target.id === 'canvas-stage') {
+                state.selectedIds = [];
+                renderAll();
+            }
+        });
+
+        // ==================== BARRA CONTEXTUAL ====================
+        function renderContextualBar() {
+            const bar = document.getElementById('contextual-bar');
+            const pg = getCurrentPage();
+            const sel = pg.elements.find(e => e.id === state.selectedIds[0]);
+            if (!sel) {
+                bar.innerHTML = `<span class="text-studio-muted">Selecciona un elemento en el lienzo para editarlo.</span>
+                <div class="ml-auto flex items-center gap-2"><span class="text-studio-muted">Fondo página:</span><input id="ctx-bg" type="color" value="${pg.bg || '#181820'}" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0"></div>`;
+                document.getElementById('ctx-bg').oninput = (e) => { pg.bg = e.target.value; renderCanvas(); };
+                return;
+            }
+
+            let html = '';
+            if (sel.type === 'text') {
+                html += `
+                    <input id="ctx-text" type="text" value="${(sel.text || '').replace(/"/g, '&quot;')}" class="bg-studio-bg border border-studio-border rounded px-2 py-1 w-32 text-white">
+                    <select id="ctx-font" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 text-white">
+                        <option ${sel.fontFamily==='Inter'?'selected':''}>Inter</option>
+                        <option ${sel.fontFamily==='Georgia'?'selected':''}>Georgia</option>
+                        <option ${sel.fontFamily==='Courier New'?'selected':''}>Courier New</option>
+                        <option ${sel.fontFamily==='Arial'?'selected':''}>Arial</option>
+                    </select>
+                    <input id="ctx-fsize" type="number" value="${sel.fontSize || 24}" min="8" max="200" class="bg-studio-bg border border-studio-border rounded px-1.5 py-1 w-14 text-white">
+                    <input id="ctx-color" type="color" value="${sel.color || '#ffffff'}" class="w-6 h-6 rounded cursor-pointer">
+                    <button id="ctx-b" class="px-2 py-1 rounded ${sel.bold?'bg-studio-accent text-white':'bg-studio-card'} font-bold">B</button>
+                    <button id="ctx-i" class="px-2 py-1 rounded ${sel.italic?'bg-studio-accent text-white':'bg-studio-card'} italic">I</button>
+                    <button id="ctx-u" class="px-2 py-1 rounded ${sel.underline?'bg-studio-accent text-white':'bg-studio-card'} underline">U</button>
+                    <button id="ctx-s" class="px-2 py-1 rounded ${sel.strike?'bg-studio-accent text-white':'bg-studio-card'} line-through">S</button>
+                    <button id="ctx-sh" class="px-2 py-1 rounded ${sel.shadow?'bg-studio-accent text-white':'bg-studio-card'}" title="Sombra">Sombra</button>
+                `;
+            } else if (sel.type === 'shape') {
+                html += `<span class="text-studio-muted">Color:</span><input id="ctx-fill" type="color" value="${sel.fill || '#e14d77'}" class="w-6 h-6 rounded cursor-pointer">`;
+            } else if (sel.type === 'image' || sel.type === 'video') {
+                html += `
+                    <span class="text-studio-muted">Brillo</span><input id="ctx-br" type="range" min="20" max="200" value="${sel.brightness??100}" class="w-16">
+                    <span class="text-studio-muted">Contr.</span><input id="ctx-co" type="range" min="20" max="200" value="${sel.contrast??100}" class="w-16">
+                    <span class="text-studio-muted">B&N</span><input id="ctx-gr" type="range" min="0" max="100" value="${sel.grayscale??0}" class="w-16">
+                    ${sel.type==='image' ? `<button id="ctx-fliph" class="px-2 py-1 rounded bg-studio-card hover:bg-studio-border" title="Voltear H">⇆</button><button id="ctx-ocr" class="px-2 py-1 rounded bg-studio-accent text-white font-semibold flex items-center gap-1" title="Extraer texto con Gemini OCR">✨ OCR</button>` : `<button id="ctx-trim" class="px-2 py-1 rounded bg-studio-accent text-white font-semibold">Tijera</button>`}
+                `;
+            }
+
+            const lockLabels = ['Libre', 'Pos. bloq.', 'Todo bloq.'];
+            html += `
+                <div class="ml-auto flex items-center gap-1 shrink-0">
+                    <button id="ctx-lock" class="px-2 py-1 rounded ${sel.lock>0?'bg-amber-600 text-white':'bg-studio-card hover:bg-studio-border'}" title="Candado selectivo (3 estados)">${lockLabels[sel.lock||0]}</button>
+                    <button id="ctx-dup" class="p-1.5 rounded bg-studio-card hover:bg-studio-border" title="Duplicar"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                    <button id="ctx-del" class="p-1.5 rounded bg-studio-card hover:bg-rose-700" title="Eliminar"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+            `;
+            bar.innerHTML = html;
+            lucide.createIcons();
+
+            if (sel.type === 'text') {
+                document.getElementById('ctx-text').oninput = (e) => { sel.text = e.target.value; renderCanvas(); };
+                document.getElementById('ctx-font').onchange = (e) => { sel.fontFamily = e.target.value; renderCanvas(); };
+                document.getElementById('ctx-fsize').oninput = (e) => { sel.fontSize = +e.target.value; renderCanvas(); };
+                document.getElementById('ctx-color').oninput = (e) => { sel.color = e.target.value; renderCanvas(); };
+                document.getElementById('ctx-b').onclick = () => { sel.bold = !sel.bold; renderAll(); };
+                document.getElementById('ctx-i').onclick = () => { sel.italic = !sel.italic; renderAll(); };
+                document.getElementById('ctx-u').onclick = () => { sel.underline = !sel.underline; renderAll(); };
+                document.getElementById('ctx-s').onclick = () => { sel.strike = !sel.strike; renderAll(); };
+                document.getElementById('ctx-sh').onclick = () => { sel.shadow = !sel.shadow; renderAll(); };
+            } else if (sel.type === 'shape') {
+                document.getElementById('ctx-fill').oninput = (e) => { sel.fill = e.target.value; renderCanvas(); };
+            } else if (sel.type === 'image' || sel.type === 'video') {
+                document.getElementById('ctx-br').oninput = (e) => { sel.brightness = +e.target.value; renderCanvas(); };
+                document.getElementById('ctx-co').oninput = (e) => { sel.contrast = +e.target.value; renderCanvas(); };
+                document.getElementById('ctx-gr').oninput = (e) => { sel.grayscale = +e.target.value; renderCanvas(); };
+                if (sel.type === 'image') {
+                    document.getElementById('ctx-fliph').onclick = () => { sel.flipH = (sel.flipH || 1) * -1; renderCanvas(); };
+                    document.getElementById('ctx-ocr').onclick = async () => {
+                        const btn = document.getElementById('ctx-ocr');
+                        btn.disabled = true; btn.textContent = 'Leyendo...';
+                        try {
+                            const lines = await aiExtractTextOCR(sel);
+                            if (!lines.length) throw new Error('No se encontró texto legible.');
+                            pushHistory();
+                            lines.forEach((line, idx) => {
+                                getCurrentPage().elements.push({
+                                    id: 'el-ocr-' + Date.now() + '-' + idx,
+                                    type: 'text', name: 'Texto OCR',
+                                    x: sel.x + 10, y: sel.y + 10 + idx * 36, w: Math.max(180, sel.w - 20), h: 34,
+                                    rot: 0, opacity: 100, lock: 0, text: line, fontSize: 20, fontFamily: 'Inter', color: '#ffffff', bold: false, align: 'left', shadow: true
+                                });
+                            });
+                            renderAll();
+                            toast(`OCR listo: ${lines.length} capa(s) de texto creada(s)`);
+                        } catch (err) {
+                            toast('Error OCR: ' + err.message);
+                        } finally {
+                            btn.disabled = false; btn.textContent = '✨ OCR';
+                        }
+                    };
+                } else {
+                    document.getElementById('ctx-trim').onclick = () => openVideoTrimmerModal(sel.src);
+                }
+            }
+
+            document.getElementById('ctx-lock').onclick = () => { sel.lock = ((sel.lock || 0) + 1) % 3; renderAll(); };
+            document.getElementById('ctx-dup').onclick = () => {
+                pushHistory();
+                const copy = JSON.parse(JSON.stringify(sel));
+                copy.id = 'el-' + Date.now();
+                copy.x += 20; copy.y += 20;
+                pg.elements.push(copy);
+                state.selectedIds = [copy.id];
+                renderAll();
+            };
+            document.getElementById('ctx-del').onclick = () => {
+                pushHistory();
+                pg.elements = pg.elements.filter(e => !state.selectedIds.includes(e.id));
+                state.selectedIds = [];
+                renderAll();
+            };
+        }
+
+        // ==================== PANEL DE CAPAS Y POSICIÓN ====================
+        function syncPositionInputs() {
+            const sel = getCurrentPage().elements.find(e => e.id === state.selectedIds[0]);
+            if (!sel) return;
+            document.getElementById('pos-x').value = sel.x;
+            document.getElementById('pos-y').value = sel.y;
+            document.getElementById('pos-w').value = sel.w;
+            document.getElementById('pos-h').value = sel.h;
+            document.getElementById('pos-rot').value = sel.rot || 0;
+            document.getElementById('pos-op').value = sel.opacity ?? 100;
+        }
+
+        ['pos-x','pos-y','pos-w','pos-h','pos-rot','pos-op'].forEach(id => {
+            document.getElementById(id).oninput = (e) => {
+                const sel = getCurrentPage().elements.find(x => x.id === state.selectedIds[0]);
+                if (!sel) return;
+                const val = +e.target.value;
+                if (id === 'pos-x') sel.x = val;
+                if (id === 'pos-y') sel.y = val;
+                if (id === 'pos-w') sel.w = Math.max(10, val);
+                if (id === 'pos-h') sel.h = Math.max(10, val);
+                if (id === 'pos-rot') sel.rot = val;
+                if (id === 'pos-op') sel.opacity = Math.min(100, Math.max(0, val));
+                renderCanvas();
+            };
+        });
+
+        function renderLayersPanel() {
+            const list = document.getElementById('layers-list');
+            const pg = getCurrentPage();
+            let items = [...pg.elements].reverse();
+            if (state.layersFilter === 'overlap' && state.selectedIds.length) {
+                const idx = pg.elements.findIndex(e => e.id === state.selectedIds[0]);
+                items = pg.elements.slice(0, idx).reverse();
+            }
+            list.innerHTML = items.map(el => `
+                <div data-lid="${el.id}" class="layer-row px-2.5 py-2 rounded-lg text-xs flex items-center justify-between cursor-pointer border ${state.selectedIds.includes(el.id) ? 'bg-studio-card border-studio-accent text-white' : 'bg-studio-bg border-studio-border text-studio-muted hover:text-white'}">
+                    <span class="truncate">${el.groupId ? '🔗 ' : ''}${el.name || el.type}</span>
+                    <span class="text-[10px]">${el.lock===2?'🔒':el.lock===1?'📌':''}</span>
+                </div>
+            `).join('') || `<p class="text-[11px] text-studio-muted text-center py-4">Sin capas</p>`;
+
+            list.querySelectorAll('.layer-row').forEach(row => {
+                row.onclick = () => { state.selectedIds = [row.dataset.lid]; renderAll(); };
+            });
+            syncPositionInputs();
+        }
+
+        document.getElementById('layers-tab-all').onclick = () => { state.layersFilter = 'all'; renderLayersPanel(); };
+        document.getElementById('layers-tab-overlap').onclick = () => { state.layersFilter = 'overlap'; renderLayersPanel(); };
+        document.getElementById('btn-toggle-layers-mobile').onclick = () => {
+            const p = document.getElementById('layers-panel');
+            p.classList.toggle('hidden');
+            p.classList.toggle('fixed');
+            p.classList.toggle('right-0');
+            p.classList.toggle('top-14');
+            p.classList.toggle('bottom-10');
+            p.classList.toggle('z-40');
+        };
+
+        // Orden de capas
+        function moveLayer(dir) {
+            const pg = getCurrentPage();
+            const id = state.selectedIds[0];
+            if (!id) return;
+            const i = pg.elements.findIndex(e => e.id === id);
+            if (i < 0) return;
+            pushHistory();
+            const [el] = pg.elements.splice(i, 1);
+            if (dir === 'front') pg.elements.push(el);
+            if (dir === 'back') pg.elements.unshift(el);
+            if (dir === 'up') pg.elements.splice(Math.min(pg.elements.length, i + 1), 0, el);
+            if (dir === 'down') pg.elements.splice(Math.max(0, i - 1), 0, el);
+            renderAll();
+        }
+        document.getElementById('ly-front').onclick = () => moveLayer('front');
+        document.getElementById('ly-up').onclick = () => moveLayer('up');
+        document.getElementById('ly-down').onclick = () => moveLayer('down');
+        document.getElementById('ly-back').onclick = () => moveLayer('back');
+
+        // Alineación
+        function alignSelected(pos) {
+            const el = getCurrentPage().elements.find(e => e.id === state.selectedIds[0]);
+            if (!el) return;
+            pushHistory();
+            if (pos === 'left') el.x = 0;
+            if (pos === 'center-h') el.x = Math.round((state.canvasW - el.w) / 2);
+            if (pos === 'right') el.x = state.canvasW - el.w;
+            if (pos === 'top') el.y = 0;
+            if (pos === 'center-v') el.y = Math.round((state.canvasH - el.h) / 2);
+            if (pos === 'bottom') el.y = state.canvasH - el.h;
+            renderAll();
+        }
+        document.getElementById('al-left').onclick = () => alignSelected('left');
+        document.getElementById('al-center-h').onclick = () => alignSelected('center-h');
+        document.getElementById('al-right').onclick = () => alignSelected('right');
+        document.getElementById('al-top').onclick = () => alignSelected('top');
+        document.getElementById('al-center-v').onclick = () => alignSelected('center-v');
+        document.getElementById('al-bottom').onclick = () => alignSelected('bottom');
+
+        document.getElementById('btn-group').onclick = () => {
+            const pg = getCurrentPage();
+            if (state.selectedIds.length < 2) {
+                const one = pg.elements.find(e => e.id === state.selectedIds[0]);
+                if (one && one.groupId) {
+                    const gid = one.groupId;
+                    pg.elements.forEach(x => { if (x.groupId === gid) x.groupId = null; });
+                    toast('Elementos desagrupados');
+                    renderLayersPanel();
+                } else { toast('Usa Shift + clic para seleccionar 2 o más elementos'); }
+                return;
+            }
+            const gid = 'grp-' + Date.now();
+            pg.elements.forEach(x => { if (state.selectedIds.includes(x.id)) x.groupId = gid; });
+            toast('Elementos agrupados');
+            renderLayersPanel();
+        };
+
+        document.getElementById('btn-distribute').onclick = () => {
+            const pg = getCurrentPage();
+            const sels = pg.elements.filter(e => state.selectedIds.includes(e.id));
+            if (sels.length < 3) {
+                toast('Selecciona 3 o más elementos (Shift + clic) para distribuir');
+                return;
+            }
+            pushHistory();
+            const sorted = [...sels].sort((a, b) => a.x - b.x);
+            const first = sorted[0].x;
+            const last = sorted[sorted.length - 1].x;
+            const step = (last - first) / (sorted.length - 1);
+            sorted.forEach((el, i) => {
+                if (el.lock < 1) el.x = Math.round(first + step * i);
+            });
+            renderAll();
+            toast('Elementos distribuidos uniformemente');
+        };
+
+        // ==================== PANEL LATERAL DE RECURSOS ====================
+        function renderDrawer() {
+            const d = document.getElementById('resource-drawer');
+            const p = state.activePanel;
+            const pg = getCurrentPage();
+
+            if (p === 'design') {
+                d.innerHTML = `
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Plantillas rápidas</h3>
+                    <div class="grid grid-cols-1 gap-2 text-xs">
+                        <button id="tpl-dark" class="p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left font-semibold">Portada Oscura Neon</button>
+                        <button id="tpl-clean" class="p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left font-semibold">Presentación Clara</button>
+                    </div>
+                `;
+                document.getElementById('tpl-dark').onclick = () => {
+                    pushHistory();
+                    pg.bg = '#0c0c0f';
+                    pg.elements = [
+                        { id: 'el-' + Date.now(), type: 'text', name: 'Título', x: 90, y: 160, w: 620, h: 80, rot: 0, opacity: 100, lock: 0, text: 'Edición Pro', fontSize: 56, fontFamily: 'Inter', color: '#ffffff', bold: true, align: 'center', shadow: true },
+                        { id: 'el-' + (Date.now() + 1), type: 'shape', name: 'Barra', x: 300, y: 260, w: 200, h: 8, rot: 0, opacity: 100, lock: 0, fill: '#e14d77', radius: 4 }
+                    ];
+                    state.selectedIds = [];
+                    renderAll();
+                };
+                document.getElementById('tpl-clean').onclick = () => {
+                    pushHistory();
+                    pg.bg = '#f4f4f5';
+                    pg.elements = [
+                        { id: 'el-' + Date.now(), type: 'text', name: 'Encabezado', x: 90, y: 170, w: 620, h: 80, rot: 0, opacity: 100, lock: 0, text: 'Nuevo Diseño', fontSize: 52, fontFamily: 'Georgia', color: '#181820', bold: true, align: 'center', shadow: false }
+                    ];
+                    state.selectedIds = [];
+                    renderAll();
+                };
+            } else if (p === 'elements') {
+                d.innerHTML = `
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Elementos</h3>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <button id="add-rect" class="p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent font-medium">Rectángulo</button>
+                        <button id="add-circle" class="p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent font-medium">Círculo</button>
+                    </div>
+                `;
+                document.getElementById('add-rect').onclick = () => {
+                    pushHistory();
+                    const el = { id: 'el-' + Date.now(), type: 'shape', shape: 'rect', name: 'Rectángulo', x: 260, y: 170, w: 220, h: 120, rot: 0, opacity: 100, lock: 0, fill: '#e14d77', radius: 12 };
+                    pg.elements.push(el); state.selectedIds = [el.id]; renderAll();
+                };
+                document.getElementById('add-circle').onclick = () => {
+                    pushHistory();
+                    const el = { id: 'el-' + Date.now(), type: 'shape', shape: 'circle', name: 'Círculo', x: 320, y: 170, w: 140, h: 140, rot: 0, opacity: 100, lock: 0, fill: '#fbbf24', radius: 999 };
+                    pg.elements.push(el); state.selectedIds = [el.id]; renderAll();
+                };
+            } else if (p === 'text') {
+                d.innerHTML = `
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Texto</h3>
+                    <div class="space-y-2 text-xs">
+                        <button id="add-h1" class="w-full p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left text-lg font-bold">Agregar título</button>
+                        <button id="add-h2" class="w-full p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left text-sm font-semibold">Agregar subtítulo</button>
+                        <button id="add-body" class="w-full p-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-left">Agregar cuerpo de texto</button>
+                    </div>
+                `;
+                const addText = (text, fontSize, bold, name) => {
+                    pushHistory();
+                    const el = { id: 'el-' + Date.now(), type: 'text', name, x: 160, y: 180, w: 460, h: 70, rot: 0, opacity: 100, lock: 0, text, fontSize, fontFamily: 'Inter', color: '#ffffff', bold, align: 'center', shadow: true };
+                    pg.elements.push(el); state.selectedIds = [el.id]; renderAll();
+                };
+                document.getElementById('add-h1').onclick = () => addText('Título nuevo', 44, true, 'Título');
+                document.getElementById('add-h2').onclick = () => addText('Subtítulo nuevo', 26, true, 'Subtítulo');
+                document.getElementById('add-body').onclick = () => addText('Escribe aquí tu texto...', 18, false, 'Texto');
+            } else if (p === 'brand') {
+                d.innerHTML = `
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Brand Kit</h3>
+                    <div class="flex flex-wrap gap-2">
+                        ${state.brandKit.colors.map(c => `<button data-c="${c}" class="bk-c w-9 h-9 rounded-lg border border-white/20" style="background:${c}"></button>`).join('')}
+                    </div>
+                `;
+                d.querySelectorAll('.bk-c').forEach(btn => btn.onclick = () => {
+                    const sel = pg.elements.find(e => e.id === state.selectedIds[0]);
+                    if (!sel) { pg.bg = btn.dataset.c; }
+                    else if (sel.type === 'text') sel.color = btn.dataset.c;
+                    else if (sel.type === 'shape') sel.fill = btn.dataset.c;
+                    renderAll();
+                });
+            } else if (p === 'uploads') {
+                d.innerHTML = `
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Subidos y Cámara</h3>
+                    <label class="block w-full py-2.5 px-3 rounded-xl bg-studio-accent text-white text-center text-xs font-semibold cursor-pointer">
+                        Subir imagen o video
+                        <input id="up-file" type="file" accept="image/*,video/*" class="hidden">
+                    </label>
+                    <button id="open-cam-rec" class="w-full py-2 px-3 rounded-xl bg-studio-card border border-studio-border hover:border-studio-accent text-xs font-semibold">Grabar cámara y mic</button>
+                    <div class="space-y-2">
+                        ${uploadsCache.map(u => `<button data-uid="${u.id}" class="up-item w-full p-2 rounded-lg bg-studio-card border border-studio-border text-left text-xs truncate">${u.type === 'video' ? '🎬' : '🖼️'} ${u.name}</button>`).join('') || '<p class="text-[11px] text-studio-muted">Sin archivos subidos aún.</p>'}
+                    </div>
+                `;
+                document.getElementById('up-file').onchange = (e) => {
+                    const f = e.target.files[0];
+                    if (!f) return;
+                    const isVid = f.type.startsWith('video/');
+                    const url = URL.createObjectURL(f);
+                    const item = { id: 'up-' + Date.now(), type: isVid ? 'video' : 'image', name: f.name, url };
+                    uploadsCache.push(item);
+                    pushHistory();
+                    const el = { id: 'el-' + Date.now(), type: item.type, name: f.name, src: url, x: 180, y: 110, w: 380, h: 250, rot: 0, opacity: 100, lock: 0 };
+                    pg.elements.push(el); state.selectedIds = [el.id];
+                    renderDrawer(); renderAll();
+                };
+                document.getElementById('open-cam-rec').onclick = openCameraRecorderModal;
+                d.querySelectorAll('.up-item').forEach(btn => btn.onclick = () => {
+                    const u = uploadsCache.find(x => x.id === btn.dataset.uid);
+                    if (!u) return;
+                    pushHistory();
+                    const el = { id: 'el-' + Date.now(), type: u.type, name: u.name, src: u.url, x: 180, y: 110, w: 380, h: 250, rot: 0, opacity: 100, lock: 0 };
+                    pg.elements.push(el); state.selectedIds = [el.id]; renderAll();
+                });
+            } else if (p === 'draw') {
+                d.innerHTML = `
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Dibujo libre</h3>
+                    <button id="dw-toggle" class="w-full py-2 rounded-xl ${state.draw.active ? 'bg-studio-accent text-white' : 'bg-studio-card border border-studio-border'} text-xs font-semibold">${state.draw.active ? 'Desactivar pincel' : 'Activar pincel'}</button>
+                    <div class="grid grid-cols-2 gap-1.5 text-xs">
+                        <button id="dw-pen" class="py-1.5 rounded-lg bg-studio-card border ${state.draw.tool==='pen'?'border-studio-accent':'border-studio-border'}">Pluma</button>
+                        <button id="dw-er" class="py-1.5 rounded-lg bg-studio-card border ${state.draw.tool==='eraser'?'border-studio-accent':'border-studio-border'}">Borrador</button>
+                    </div>
+                    <label class="text-xs text-studio-muted">Color <input id="dw-color" type="color" value="${state.draw.color}" class="w-full h-8 rounded mt-1"></label>
+                    <label class="text-xs text-studio-muted">Grosor <input id="dw-size" type="range" min="2" max="40" value="${state.draw.size}" class="mt-1"></label>
+                    <button id="dw-clear" class="w-full py-1.5 rounded-lg bg-rose-900/60 border border-rose-700 text-xs">Limpiar trazos</button>
+                `;
+                document.getElementById('dw-toggle').onclick = () => { state.draw.active = !state.draw.active; renderDrawer(); renderCanvas(); };
+                document.getElementById('dw-pen').onclick = () => { state.draw.tool = 'pen'; renderDrawer(); };
+                document.getElementById('dw-er').onclick = () => { state.draw.tool = 'eraser'; renderDrawer(); };
+                document.getElementById('dw-color').oninput = (e) => { state.draw.color = e.target.value; };
+                document.getElementById('dw-size').oninput = (e) => { state.draw.size = +e.target.value; };
+                document.getElementById('dw-clear').onclick = () => {
+                    pg.drawingData = null;
+                    document.getElementById('draw-canvas').getContext('2d').clearRect(0, 0, state.canvasW, state.canvasH);
+                    toast('Trazos limpiados');
+                };
+            } else if (p === 'projects') {
+                d.innerHTML = `
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted">Proyectos</h3>
+                    <button id="pr-save-local" class="w-full py-2 rounded-xl bg-studio-accent text-white text-xs font-semibold">Guardar copia local</button>
+                    <div id="pr-list" class="space-y-1.5 text-xs"></div>
+                `;
+                const key = 'studio-edit-zero-projects';
+                const list = JSON.parse(localStorage.getItem(key) || '[]');
+                document.getElementById('pr-save-local').onclick = () => {
+                    state.title = document.getElementById('project-title').value || state.title;
+                    const entry = { id: currentProjectId, title: state.title, canvasW: state.canvasW, canvasH: state.canvasH, pagesJson: JSON.stringify(state.pages), commentsJson: JSON.stringify(state.comments) };
+                    const idx = list.findIndex(x => x.id === entry.id);
+                    if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+                    localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
+                    setSyncStatus('Guardado local');
+                    toast('Proyecto guardado');
+                    renderDrawer();
+                };
+                document.getElementById('pr-list').innerHTML = list.map(pr => `
+                    <button data-pid="${pr.id}" class="pr-item w-full p-2 rounded-lg bg-studio-card border border-studio-border hover:border-studio-accent text-left truncate">${pr.title || 'Sin título'}</button>
+                `).join('') || '<p class="text-[11px] text-studio-muted">Sin proyectos guardados.</p>';
+                document.querySelectorAll('.pr-item').forEach(b => b.onclick = () => {
+                    const pr = list.find(x => x.id === b.dataset.pid);
+                    if (!pr) return;
+                    currentProjectId = pr.id;
+                    state.title = pr.title || 'Sin título';
+                    document.getElementById('project-title').value = state.title;
+                    state.canvasW = pr.canvasW || 800;
+                    state.canvasH = pr.canvasH || 500;
+                    state.pages = JSON.parse(pr.pagesJson || '[]');
+                    state.comments = JSON.parse(pr.commentsJson || '[]');
+                    state.currentPageIndex = 0;
+                    state.selectedIds = [];
+                    renderAll();
+                    toast('Proyecto cargado');
+                });
+            } else if (p === 'ai') {
+                d.innerHTML = `
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-studio-muted flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-studio-accent"></i> Studio AI (Gemini)
+                    </h3>
+
+                    <!-- 1. Texto mágico -->
+                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2 text-xs">
+                        <div class="font-semibold text-white">1. Texto mágico</div>
+                        <textarea id="ai-text-prompt" rows="2" placeholder="Describe el copy o pega un texto..." class="w-full p-2 rounded-lg bg-studio-bg border border-studio-border text-white resize-none focus:outline-none focus:border-studio-accent"></textarea>
+                        <div class="grid grid-cols-3 gap-1">
+                            <button data-act="create" class="ai-tx-btn py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white font-semibold">Crear</button>
+                            <button data-act="improve" class="ai-tx-btn py-1.5 rounded-lg bg-studio-bg hover:bg-studio-border border border-studio-border">Mejorar</button>
+                            <button data-act="summarize" class="ai-tx-btn py-1.5 rounded-lg bg-studio-bg hover:bg-studio-border border border-studio-border">Resumir</button>
+                        </div>
+                        <div id="ai-tx-status" class="text-[11px] text-studio-muted hidden"></div>
+                    </div>
+
+                    <!-- 2. Traducir diseño -->
+                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2 text-xs">
+                        <div class="font-semibold text-white">2. Traducir diseño (página actual)</div>
+                        <div class="flex gap-1.5">
+                            <select id="ai-lang" class="flex-1 px-2 py-1.5 rounded-lg bg-studio-bg border border-studio-border text-white">
+                                <option value="Inglés">Inglés</option>
+                                <option value="Francés">Francés</option>
+                                <option value="Portugués">Portugués</option>
+                                <option value="Italiano">Italiano</option>
+                                <option value="Alemán">Alemán</option>
+                                <option value="Español">Español</option>
+                            </select>
+                            <button id="ai-translate-btn" class="px-3 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white font-semibold">Traducir</button>
+                        </div>
+                        <div id="ai-tr-status" class="text-[11px] text-studio-muted hidden"></div>
+                    </div>
+
+                    <!-- 3. Generador de imágenes -->
+                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2 text-xs">
+                        <div class="font-semibold text-white">3. Generar imagen con IA</div>
+                        <textarea id="ai-img-prompt" rows="2" placeholder="Ej: Un paisaje futurista minimalista en tonos rosa y negro..." class="w-full p-2 rounded-lg bg-studio-bg border border-studio-border text-white resize-none focus:outline-none focus:border-studio-accent"></textarea>
+                        <button id="ai-img-btn" class="w-full py-2 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white font-semibold">Generar e insertar</button>
+                        <div id="ai-img-status" class="text-[11px] text-studio-muted hidden"></div>
+                    </div>
+
+                    <!-- 4. OCR desde imagen -->
+                    <div class="p-2.5 rounded-xl bg-studio-card border border-studio-border space-y-2 text-xs">
+                        <div class="font-semibold text-white">4. Captura de texto (OCR)</div>
+                        <p class="text-[11px] text-studio-muted">Selecciona una imagen en el lienzo y extrae su texto en capas editables.</p>
+                        <button id="ai-ocr-btn" class="w-full py-2 rounded-lg bg-studio-bg hover:bg-studio-border border border-studio-border font-semibold">Extraer texto de imagen</button>
+                        <div id="ai-ocr-status" class="text-[11px] text-studio-muted hidden"></div>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+
+                // Eventos Texto mágico
+                d.querySelectorAll('.ai-tx-btn').forEach(btn => {
+                    btn.onclick = async () => {
+                        const prompt = document.getElementById('ai-text-prompt').value.trim();
+                        const sel = getCurrentPage().elements.find(e => e.id === state.selectedIds[0] && e.type === 'text');
+                        const input = prompt || sel?.text || '';
+                        const status = document.getElementById('ai-tx-status');
+                        if (!input) { toast('Escribe un prompt o selecciona una capa de texto'); return; }
+                        status.classList.remove('hidden'); status.textContent = 'Generando con Gemini...';
+                        d.querySelectorAll('.ai-tx-btn').forEach(b => b.disabled = true);
+                        try {
+                            const result = await aiMagicText(input, btn.dataset.act);
+                            pushHistory();
+                            if (btn.dataset.act !== 'create' && sel) {
+                                sel.text = result;
+                            } else {
+                                const el = { id: 'el-ai-'+Date.now(), type: 'text', name: 'Texto IA', x: 140, y: 180, w: 500, h: 90, rot: 0, opacity: 100, lock: 0, text: result, fontSize: 28, fontFamily: 'Inter', color: '#ffffff', bold: false, align: 'center', shadow: true };
+                                getCurrentPage().elements.push(el);
+                                state.selectedIds = [el.id];
+                            }
+                            renderAll();
+                            status.textContent = 'Listo ✓';
+                            toast('Texto mágico aplicado');
+                        } catch (err) {
+                            status.textContent = 'Error: ' + err.message;
+                            toast('Error IA: ' + err.message);
+                        } finally {
+                            d.querySelectorAll('.ai-tx-btn').forEach(b => b.disabled = false);
+                        }
+                    };
+                });
+
+                // Eventos Traducir diseño
+                document.getElementById('ai-translate-btn').onclick = async (e) => {
+                    const btn = e.currentTarget;
+                    const lang = document.getElementById('ai-lang').value;
+                    const status = document.getElementById('ai-tr-status');
+                    status.classList.remove('hidden'); status.textContent = `Traduciendo a ${lang}...`;
+                    btn.disabled = true;
+                    try {
+                        const count = await aiTranslatePage(lang);
+                        status.textContent = `${count} texto(s) traducido(s) ✓`;
+                        toast(`Diseño traducido a ${lang}`);
+                    } catch (err) {
+                        status.textContent = 'Error: ' + err.message;
+                        toast('Error al traducir: ' + err.message);
+                    } finally {
+                        btn.disabled = false;
+                    }
+                };
+
+                // Eventos Generar imagen
+                document.getElementById('ai-img-btn').onclick = async (e) => {
+                    const btn = e.currentTarget;
+                    const prompt = document.getElementById('ai-img-prompt').value.trim();
+                    const status = document.getElementById('ai-img-status');
+                    if (!prompt) { toast('Describe la imagen que quieres generar'); return; }
+                    status.classList.remove('hidden'); status.textContent = 'Generando imagen... (puede tardar unos segundos)';
+                    btn.disabled = true;
+                    try {
+                        const dataUrl = await aiGenerateImage(prompt);
+                        uploadsCache.push({ id: 'up-ai-'+Date.now(), type: 'image', name: 'IA: '+prompt.slice(0,18), url: dataUrl });
+                        pushHistory();
+                        const el = { id: 'el-img-'+Date.now(), type: 'image', name: 'Imagen IA', src: dataUrl, x: 200, y: 100, w: 360, h: 280, rot: 0, opacity: 100, lock: 0 };
+                        getCurrentPage().elements.push(el);
+                        state.selectedIds = [el.id];
+                        renderAll();
+                        status.textContent = 'Imagen insertada ✓';
+                        toast('Imagen generada con Gemini');
+                    } catch (err) {
+                        status.textContent = 'Error: ' + err.message;
+                        toast('Error al generar imagen: ' + err.message);
+                    } finally {
+                        btn.disabled = false;
+                    }
+                };
+
+                // Eventos OCR
+                document.getElementById('ai-ocr-btn').onclick = async (e) => {
+                    const btn = e.currentTarget;
+                    const status = document.getElementById('ai-ocr-status');
+                    const sel = getCurrentPage().elements.find(x => x.id === state.selectedIds[0] && x.type === 'image');
+                    if (!sel) { toast('Primero selecciona una imagen en el lienzo'); return; }
+                    status.classList.remove('hidden'); status.textContent = 'Extrayendo texto...';
+                    btn.disabled = true;
+                    try {
+                        const lines = await aiExtractTextOCR(sel);
+                        if (!lines.length) throw new Error('No se detectó texto.');
+                        pushHistory();
+                        lines.forEach((line, idx) => {
+                            getCurrentPage().elements.push({
+                                id: 'el-ocr-'+Date.now()+'-'+idx, type: 'text', name: 'Texto OCR',
+                                x: sel.x + 12, y: sel.y + 12 + idx * 36, w: Math.max(180, sel.w - 24), h: 34,
+                                rot: 0, opacity: 100, lock: 0, text: line, fontSize: 20, fontFamily: 'Inter', color: '#ffffff', bold: false, align: 'left', shadow: true
+                            });
+                        });
+                        renderAll();
+                        status.textContent = `${lines.length} capa(s) creada(s) ✓`;
+                        toast('Texto OCR extraído');
+                    } catch (err) {
+                        status.textContent = 'Error: ' + err.message;
+                        toast('Error OCR: ' + err.message);
+                    } finally {
+                        btn.disabled = false;
+                    }
+                };
+            }
+        }
+
+        document.querySelectorAll('.side-tab').forEach(btn => {
+            btn.onclick = () => {
+                state.activePanel = btn.dataset.panel;
+                document.querySelectorAll('.side-tab').forEach(b => b.classList.remove('bg-studio-card', 'text-studio-accent'));
+                btn.classList.add('bg-studio-card', 'text-studio-accent');
+                document.getElementById('resource-drawer').classList.remove('hidden');
+                renderDrawer();
+                renderCanvas();
+            };
+        });
+        document.getElementById('btn-toggle-drawer').onclick = () => document.getElementById('resource-drawer').classList.toggle('hidden');
+
+        // ==================== DIBUJO LIBRE EN CANVAS ====================
+        const drawCanvas = document.getElementById('draw-canvas');
+        const dctx = drawCanvas.getContext('2d');
+        let drawing = false;
+        drawCanvas.addEventListener('pointerdown', (e) => {
+            if (!state.draw.active) return;
+            drawing = true;
+            const r = drawCanvas.getBoundingClientRect();
+            const scale = state.zoom / 100;
+            dctx.beginPath();
+            dctx.moveTo((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
+        });
+        drawCanvas.addEventListener('pointermove', (e) => {
+            if (!drawing) return;
+            const r = drawCanvas.getBoundingClientRect();
+            const scale = state.zoom / 100;
+            dctx.lineWidth = state.draw.size;
+            dctx.lineCap = 'round';
+            if (state.draw.tool === 'eraser') {
+                dctx.globalCompositeOperation = 'destination-out';
+            } else {
+                dctx.globalCompositeOperation = 'source-over';
+                dctx.strokeStyle = state.draw.color;
+            }
+            dctx.lineTo((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
+            dctx.stroke();
+        });
+        window.addEventListener('pointerup', () => {
+            if (!drawing) return;
+            drawing = false;
+            getCurrentPage().drawingData = drawCanvas.toDataURL('image/png');
+        });
+
+        // ==================== GRABADORA CÁMARA/MIC (SIN PANTALLA) ====================
+        function openCameraRecorderModal() {
+            openModal('Grabar Cámara y Micrófono', `
+                <div class="space-y-3">
+                    <video id="cam-preview" autoplay muted playsinline class="w-full h-52 bg-black rounded-xl object-cover"></video>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="cam-start-src" class="px-3 py-2 rounded-xl bg-studio-card border border-studio-border text-xs font-semibold">Activar cámara</button>
+                        <button id="cam-rec" disabled class="px-3 py-2 rounded-xl bg-studio-accent text-white text-xs font-semibold disabled:opacity-40">Grabar</button>
+                        <button id="cam-stop" disabled class="px-3 py-2 rounded-xl bg-rose-800 text-white text-xs font-semibold disabled:opacity-40">Detener</button>
+                    </div>
+                    <div id="cam-dl"></div>
+                    <p class="text-[11px] text-studio-muted">Requiere HTTPS o localhost. No incluye grabación de pantalla.</p>
+                </div>
+            `);
+            let stream = null, rec = null, chunks = [];
+            document.getElementById('cam-start-src').onclick = async () => {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                    document.getElementById('cam-preview').srcObject = stream;
+                    document.getElementById('cam-rec').disabled = false;
+                } catch (e) { toast('Permiso denegado: ' + e.message); }
+            };
+            document.getElementById('cam-rec').onclick = () => {
+                chunks = [];
+                rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+                rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+                rec.onstop = () => {
+                    const blob = new Blob(chunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    document.getElementById('cam-dl').innerHTML = `<a href="${url}" download="camara-${Date.now()}.webm" class="inline-block px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">Descargar .webm</a>`;
+                };
+                rec.start();
+                document.getElementById('cam-rec').disabled = true;
+                document.getElementById('cam-stop').disabled = false;
+            };
+            document.getElementById('cam-stop').onclick = () => {
+                if (rec && rec.state !== 'inactive') rec.stop();
+                document.getElementById('cam-rec').disabled = false;
+                document.getElementById('cam-stop').disabled = true;
+            };
+        }
+
+        // ==================== AUTH & GUARDADO EN FIREBASE ====================
+        function updateAuthUI() {
+            const label = document.getElementById('auth-label');
+            if (!label) return;
+            if (!currentUser) label.textContent = 'Acceder';
+            else if (currentUser.isAnonymous) label.textContent = 'Invitado';
+            else label.textContent = currentUser.email?.split('@')[0] || 'Cuenta';
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            updateAuthUI();
+            if (user) {
+                setSyncStatus(user.isAnonymous ? 'Invitado (Nube)' : 'Conectado');
+            } else {
+                setSyncStatus('Local', false);
+            }
+        });
+
+        document.getElementById('btn-auth').onclick = () => {
+            if (currentUser && !currentUser.isAnonymous) {
+                openModal('Cuenta de Firebase', `
+                    <div class="space-y-3 text-xs">
+                        <p class="text-studio-muted">Sesión iniciada como <strong class="text-white">${currentUser.email}</strong>.</p>
+                        <button id="fb-logout" class="w-full py-2 rounded-xl bg-rose-800 text-white font-semibold">Cerrar sesión</button>
+                    </div>
+                `);
+                document.getElementById('fb-logout').onclick = async () => {
+                    await signOut(auth);
+                    closeModal();
+                    toast('Sesión cerrada');
+                };
+                return;
+            }
+
+            openModal('Acceder a Studio Edit Zero', `
+                <div class="space-y-3 text-xs">
+                    <input id="fb-email" type="email" placeholder="Correo electrónico" class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-white">
+                    <input id="fb-pass" type="password" placeholder="Contraseña (mín. 6 caracteres)" class="w-full px-3 py-2 rounded-xl bg-studio-bg border border-studio-border text-white">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="fb-login" class="py-2 rounded-xl bg-studio-accent text-white font-semibold">Iniciar sesión</button>
+                        <button id="fb-signup" class="py-2 rounded-xl bg-studio-card border border-studio-border font-semibold">Crear cuenta</button>
+                    </div>
+                    <button id="fb-anon" class="w-full py-2 rounded-xl bg-studio-bg border border-studio-border text-studio-muted hover:text-white">Continuar como invitado</button>
+                </div>
+            `);
+
+            document.getElementById('fb-login').onclick = async () => {
+                try {
+                    await signInWithEmailAndPassword(auth, document.getElementById('fb-email').value.trim(), document.getElementById('fb-pass').value);
+                    closeModal();
+                    toast('Sesión iniciada');
+                } catch (err) { toast('Error: ' + err.message); }
+            };
+            document.getElementById('fb-signup').onclick = async () => {
+                try {
+                    await createUserWithEmailAndPassword(auth, document.getElementById('fb-email').value.trim(), document.getElementById('fb-pass').value);
+                    closeModal();
+                    toast('Cuenta creada');
+                } catch (err) { toast('Error: ' + err.message); }
+            };
+            document.getElementById('fb-anon').onclick = async () => {
+                try {
+                    await signInAnonymously(auth);
+                    closeModal();
+                    toast('Modo invitado activo');
+                } catch (err) { toast('Error: ' + err.message); }
+            };
+        };
+
+        document.getElementById('btn-save-cloud').onclick = async () => {
+            if (!currentUser) {
+                try {
+                    await signInAnonymously(auth);
+                } catch (err) {
+                    toast('Inicia sesión o activa Auth anónimo en Firebase');
+                    return;
+                }
+            }
+            setSyncStatus('Guardando...');
+            try {
+                state.title = document.getElementById('project-title').value || state.title;
+                const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'projects', currentProjectId);
+                await setDoc(ref, {
+                    title: state.title,
+                    canvasW: state.canvasW,
+                    canvasH: state.canvasH,
+                    pagesJson: JSON.stringify(state.pages),
+                    commentsJson: JSON.stringify(state.comments),
+                    updatedAt: Date.now()
+                }, { merge: true });
+                setSyncStatus('Sincronizado');
+                toast('Guardado en Firestore');
+            } catch (err) {
+                setSyncStatus('Error nube', false);
+                toast('Firestore: ' + err.message);
+            }
+        };
+
+        // ==================== TIJERA DE VIDEO LOCAL ====================
+        function openVideoTrimmerModal(src) {
+            openModal('Recortar Video (Tijera)', `
+                <div class="space-y-3">
+                    <video id="tr-vid" src="${src}" controls playsinline class="w-full max-h-56 bg-black rounded-xl"></video>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <label>Inicio (s)<input id="tr-start" type="number" step="0.1" value="0" class="w-full mt-1 px-2 py-1.5 rounded bg-studio-bg border border-studio-border"></label>
+                        <label>Fin (s)<input id="tr-end" type="number" step="0.1" value="5" class="w-full mt-1 px-2 py-1.5 rounded bg-studio-bg border border-studio-border"></label>
+                    </div>
+                    <button id="tr-run" class="w-full py-2 rounded-xl bg-studio-accent text-white text-xs font-semibold">Exportar fragmento (.webm)</button>
+                    <div id="tr-out" class="text-xs"></div>
+                </div>
+            `);
+            const v = document.getElementById('tr-vid');
+            v.onloadedmetadata = () => { document.getElementById('tr-end').value = v.duration.toFixed(1); };
+            document.getElementById('tr-run').onclick = () => {
+                const start = +document.getElementById('tr-start').value;
+                const end = +document.getElementById('tr-end').value;
+                if (!v.captureStream || end <= start) { toast('Tiempos inválidos o navegador sin captureStream'); return; }
+                document.getElementById('tr-out').textContent = 'Recortando en tiempo real...';
+                v.pause(); v.currentTime = start;
+                v.onseeked = () => {
+                    v.onseeked = null;
+                    const rec = new MediaRecorder(v.captureStream(), { mimeType: 'video/webm' });
+                    const chunks = [];
+                    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+                    rec.onstop = () => {
+                        const url = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+                        document.getElementById('tr-out').innerHTML = `<a href="${url}" download="recorte-${Date.now()}.webm" class="inline-block px-3 py-1.5 rounded bg-emerald-700 text-white font-semibold">Descargar recorte (.webm)</a>`;
+                    };
+                    const stopChk = () => { if (v.currentTime >= end || v.ended) { v.pause(); v.removeEventListener('timeupdate', stopChk); if (rec.state !== 'inactive') rec.stop(); } };
+                    v.addEventListener('timeupdate', stopChk);
+                    rec.start(); v.play();
+                };
+            };
+        }
+
+        // ==================== BARRA SUPERIOR: ARCHIVO, REDIMENSIONAR, MODO, COMENTARIOS, EXPORTAR ====================
+        document.getElementById('btn-file-menu').onclick = () => {
+            openModal('Menú Archivo', `
+                <div class="space-y-2 text-xs">
+                    <label class="flex items-center justify-between p-2 rounded-xl bg-studio-card"><input id="g-margins" type="checkbox" ${state.guides.margins?'checked':''}> Mostrar márgenes</label>
+                    <label class="flex items-center justify-between p-2 rounded-xl bg-studio-card"><input id="g-bleed" type="checkbox" ${state.guides.bleed?'checked':''}> Mostrar sangría</label>
+                    <label class="flex items-center justify-between p-2 rounded-xl bg-studio-card"><input id="g-center" type="checkbox" ${state.guides.center?'checked':''}> Mostrar guías centrales</label>
+                </div>
+            `);
+            document.getElementById('g-margins').onchange = (e) => { state.guides.margins = e.target.checked; renderCanvas(); };
+            document.getElementById('g-bleed').onchange = (e) => { state.guides.bleed = e.target.checked; renderCanvas(); };
+            document.getElementById('g-center').onchange = (e) => { state.guides.center = e.target.checked; renderCanvas(); };
+        };
+
+        document.getElementById('btn-resize').onclick = () => {
+            openModal('Redimensionar Lienzo', `
+                <div class="space-y-3 text-xs">
+                    <div class="grid grid-cols-2 gap-2">
+                        <label>Ancho (px)<input id="rz-w" type="number" value="${state.canvasW}" class="w-full mt-1 px-2 py-1.5 rounded bg-studio-bg border border-studio-border"></label>
+                        <label>Alto (px)<input id="rz-h" type="number" value="${state.canvasH}" class="w-full mt-1 px-2 py-1.5 rounded bg-studio-bg border border-studio-border"></label>
+                    </div>
+                    <button id="rz-apply" class="w-full py-2 rounded-xl bg-studio-accent text-white font-semibold">Aplicar</button>
+                </div>
+            `);
+            document.getElementById('rz-apply').onclick = () => {
+                state.canvasW = Math.max(200, +document.getElementById('rz-w').value);
+                state.canvasH = Math.max(200, +document.getElementById('rz-h').value);
+                closeModal(); renderCanvas();
+            };
+        };
+
+        document.getElementById('btn-mode-toggle').onclick = () => {
+            state.mode = state.mode === 'edit' ? 'view' : 'edit';
+            document.getElementById('mode-label').textContent = state.mode === 'edit' ? 'Edición' : 'Visualización';
+            renderCanvas();
+        };
+
+        document.getElementById('btn-comments').onclick = () => {
+            openModal('Comentarios del Proyecto', `
+                <div class="space-y-3 text-xs">
+                    <div class="space-y-1.5 max-h-48 overflow-y-auto">
+                        ${state.comments.map(c => `<div class="p-2 rounded-lg bg-studio-card border border-studio-border"><strong class="text-studio-accent">${c.author}:</strong> ${c.text}</div>`).join('') || '<p class="text-studio-muted">Sin comentarios.</p>'}
+                    </div>
+                    <div class="flex gap-2">
+                        <input id="cm-in" type="text" placeholder="Escribe un comentario..." class="flex-1 px-2.5 py-2 rounded-xl bg-studio-bg border border-studio-border">
+                        <button id="cm-add" class="px-3 rounded-xl bg-studio-accent text-white font-semibold">Enviar</button>
+                    </div>
+                </div>
+            `);
+            document.getElementById('cm-add').onclick = () => {
+                const txt = document.getElementById('cm-in').value.trim();
+                if (!txt) return;
+                state.comments.push({ author: currentUser?.email?.split('@')[0] || 'Invitado', text: txt, at: Date.now() });
+                document.getElementById('comments-badge').classList.remove('hidden');
+                closeModal();
+                toast('Comentario agregado');
+            };
+        };
+
+        document.getElementById('btn-share').onclick = () => {
+            openModal('Exportar Proyecto', `
+                <div class="grid grid-cols-1 gap-2 text-xs">
+                    <button id="ex-png" class="py-2.5 rounded-xl bg-studio-accent text-white font-semibold">Descargar PNG</button>
+                    <button id="ex-jpg" class="py-2.5 rounded-xl bg-studio-card border border-studio-border font-semibold">Descargar JPG</button>
+                    <button id="ex-svg" class="py-2.5 rounded-xl bg-studio-card border border-studio-border font-semibold">Descargar SVG</button>
+                    <button id="ex-pdf" class="py-2.5 rounded-xl bg-studio-card border border-studio-border font-semibold">Imprimir / Guardar PDF</button>
+                    <button id="ex-json" class="py-2.5 rounded-xl bg-studio-card border border-studio-border font-semibold">Exportar respaldo (.json)</button>
+                </div>
+            `);
+            const renderFlat = (fmt) => {
+                const out = document.createElement('canvas');
+                out.width = state.canvasW; out.height = state.canvasH;
+                const ctx = out.getContext('2d');
+                const pg = getCurrentPage();
+                ctx.fillStyle = pg.bg || '#181820';
+                ctx.fillRect(0, 0, out.width, out.height);
+                pg.elements.forEach(el => {
+                    ctx.save();
+                    ctx.globalAlpha = (el.opacity ?? 100) / 100;
+                    if (el.type === 'shape') {
+                        ctx.fillStyle = el.fill || '#e14d77';
+                        ctx.fillRect(el.x, el.y, el.w, el.h);
+                    } else if (el.type === 'text') {
+                        ctx.fillStyle = el.color || '#ffffff';
+                        ctx.font = `${el.bold?'bold ':''}${el.fontSize||24}px ${el.fontFamily||'Inter'}`;
+                        ctx.textAlign = el.align || 'left';
+                        ctx.fillText(el.text || '', el.align==='center'?el.x+el.w/2:el.x, el.y + el.h/2);
+                    }
+                    ctx.restore();
+                });
+                const a = document.createElement('a');
+                a.download = `studio-edit-zero.${fmt}`;
+                a.href = out.toDataURL(fmt==='jpg'?'image/jpeg':'image/png');
+                a.click();
+                toast(`Descargado como ${fmt.toUpperCase()}`);
+            };
+            document.getElementById('ex-png').onclick = () => renderFlat('png');
+            document.getElementById('ex-jpg').onclick = () => renderFlat('jpg');
+            document.getElementById('ex-svg').onclick = () => {
+                const pg = getCurrentPage();
+                const shapes = pg.elements.map(el => {
+                    if (el.type === 'shape') return `<rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius||0}" fill="${el.fill||'#e14d77'}" opacity="${(el.opacity??100)/100}"/>`;
+                    if (el.type === 'text') return `<text x="${el.x}" y="${el.y + el.h/2}" fill="${el.color||'#fff'}" font-family="${el.fontFamily||'Inter'}" font-size="${el.fontSize||24}">${(el.text||'').replace(/</g,'&lt;')}</text>`;
+                    return '';
+                }).join('');
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${state.canvasW}" height="${state.canvasH}"><rect width="100%" height="100%" fill="${pg.bg||'#181820'}"/>${shapes}</svg>`;
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+                a.download = 'studio-edit-zero.svg';
+                a.click();
+                toast('Descargado como SVG');
+            };
+            document.getElementById('ex-pdf').onclick = () => {
+                closeModal();
+                window.print();
+            };
+            document.getElementById('ex-json').onclick = () => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+                a.download = `studio-edit-zero-proyecto.json`;
+                a.click();
+            };
+        };
+
+        // ==================== PÁGINAS Y BARRA INFERIOR ====================
+        document.getElementById('page-title-input').oninput = (e) => { getCurrentPage().title = e.target.value; };
+        document.getElementById('pg-add').onclick = () => addPage();
+        document.getElementById('btn-add-page-bottom').onclick = () => addPage();
+        function addPage() {
+            pushHistory();
+            state.pages.push({ id: 'pg-'+Date.now(), title: `Página ${state.pages.length+1}`, bg: '#181820', hidden: false, locked: false, notes: '', elements: [], drawingData: null });
+            state.currentPageIndex = state.pages.length - 1;
+            renderAll();
+        }
+        document.getElementById('pg-dup').onclick = () => {
+            pushHistory();
+            const copy = JSON.parse(JSON.stringify(getCurrentPage()));
+            copy.id = 'pg-'+Date.now();
+            state.pages.splice(state.currentPageIndex + 1, 0, copy);
+            state.currentPageIndex++;
+            renderAll();
+        };
+        document.getElementById('pg-del').onclick = () => {
+            if (state.pages.length <= 1) { toast('Debe haber al menos una página'); return; }
+            pushHistory();
+            state.pages.splice(state.currentPageIndex, 1);
+            state.currentPageIndex = Math.max(0, state.currentPageIndex - 1);
+            renderAll();
+        };
+        document.getElementById('pg-hide').onclick = () => { getCurrentPage().hidden = !getCurrentPage().hidden; renderCanvas(); };
+        document.getElementById('pg-lock').onclick = () => { getCurrentPage().locked = !getCurrentPage().locked; toast(getCurrentPage().locked?'Página bloqueada':'Página desbloqueada'); renderCanvas(); };
+        document.getElementById('pg-up').onclick = () => {
+            if (state.currentPageIndex <= 0) return;
+            const p = state.pages.splice(state.currentPageIndex, 1)[0];
+            state.currentPageIndex--;
+            state.pages.splice(state.currentPageIndex, 0, p);
+            renderAll();
+        };
+        document.getElementById('pg-down').onclick = () => {
+            if (state.currentPageIndex >= state.pages.length - 1) return;
+            const p = state.pages.splice(state.currentPageIndex, 1)[0];
+            state.currentPageIndex++;
+            state.pages.splice(state.currentPageIndex, 0, p);
+            renderAll();
+        };
+
+        document.getElementById('zoom-slider').oninput = (e) => { state.zoom = +e.target.value; renderCanvas(); };
+        document.getElementById('btn-zoom-fit').onclick = () => { state.zoom = 90; document.getElementById('zoom-slider').value = 90; renderCanvas(); };
+        document.getElementById('btn-fullscreen').onclick = () => {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+            else document.exitFullscreen();
+        };
+        document.getElementById('btn-notes').onclick = () => document.getElementById('notes-panel').classList.toggle('hidden');
+        document.getElementById('close-notes').onclick = () => document.getElementById('notes-panel').classList.add('hidden');
+        document.getElementById('page-notes-input').oninput = (e) => { getCurrentPage().notes = e.target.value; };
+
+        // Temporizador simple
+        let tSec = 0, tInt = null;
+        document.getElementById('btn-timer').onclick = () => {
+            if (tInt) { clearInterval(tInt); tInt = null; toast('Temporizador pausado'); }
+            else {
+                tInt = setInterval(() => {
+                    tSec++;
+                    document.getElementById('timer-display').textContent = `${String(Math.floor(tSec/60)).padStart(2,'0')}:${String(tSec%60).padStart(2,'0')}`;
+                }, 1000);
+                toast('Temporizador iniciado');
+            }
+        };
+
+        // Miniaturas
+        document.getElementById('btn-toggle-thumbs').onclick = () => {
+            const s = document.getElementById('thumbs-strip');
+            s.classList.toggle('hidden');
+            renderThumbs();
+        };
+        function renderThumbs() {
+            const s = document.getElementById('thumbs-strip');
+            if (s.classList.contains('hidden')) return;
+            s.innerHTML = state.pages.map((p, i) => `
+                <button data-pi="${i}" class="th-btn h-14 w-24 rounded-lg border-2 ${i===state.currentPageIndex?'border-studio-accent':'border-studio-border'} text-[10px] font-semibold shrink-0" style="background:${p.bg||'#181820'}">${i+1}. ${p.title||'Pág'}</button>
+            `).join('');
+            s.querySelectorAll('.th-btn').forEach(b => b.onclick = () => { state.currentPageIndex = +b.dataset.pi; state.selectedIds = []; renderAll(); });
+        }
+
+        document.getElementById('btn-grid-view').onclick = () => {
+            openModal('Vista de Cuadrícula', `
+                <div class="grid grid-cols-2 gap-2">
+                    ${state.pages.map((p, i) => `<button data-gi="${i}" class="gv-btn p-4 rounded-xl border ${i===state.currentPageIndex?'border-studio-accent':'border-studio-border'} text-xs font-semibold" style="background:${p.bg||'#181820'}">Página ${i+1}: ${p.title||''}</button>`).join('')}
+                </div>
+            `);
+            document.querySelectorAll('.gv-btn').forEach(b => b.onclick = () => { state.currentPageIndex = +b.dataset.gi; closeModal(); renderAll(); });
+        };
+
+        function renderAll() {
+            renderCanvas();
+            renderContextualBar();
+            renderLayersPanel();
+            renderThumbs();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // Inicialización segura para evitar pantalla en blanco
+        try {
+            if (window.lucide) lucide.createIcons();
+            renderDrawer();
+            renderAll();
+        } catch (err) {
+            console.error('Error al iniciar Studio Edit Zero:', err);
+            document.body.innerHTML = `<div style="padding:24px;color:#fff;background:#0c0c0f;font-family:Inter,sans-serif;">
+                <h2 style="font-size:18px;font-weight:700;margin-bottom:8px;">Error al cargar Studio Edit Zero</h2>
+                <pre style="color:#fda4af;white-space:pre-wrap;">${err.message}</pre>
+            </div>`;
+        }
+    </script>
+</body>
+</html>
